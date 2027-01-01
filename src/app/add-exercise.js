@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 import { ExerciseSearch } from '../exercise-search';
 import { plateOf } from '../plates';
-import { newItem } from '../routines';
+import { exerciseCount, newItem } from '../routines';
 import { useWorkouts } from '../store';
 import { Back, Button, ExerciseRow, Page, useUI } from '../ui';
 
@@ -23,7 +23,7 @@ export default function AddExercise() {
 
   return (
     <Page footer={<View style={ui.footer}>
-      <Button title="Listo" detail={items.length === 1 ? '1 ejercicio' : `${items.length} ejercicios`} variant="primary" plate={plate} onPress={() => router.back()} />
+      <Button title="Listo" detail={exerciseCount(items)} variant="primary" plate={plate} onPress={() => router.back()} />
     </View>}>
       <Back label={routine.name} onPress={() => router.back()} />
       <Text style={ui.title}>Agregar ejercicios</Text>

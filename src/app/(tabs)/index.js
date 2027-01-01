@@ -6,6 +6,7 @@ import { exercises } from '../../catalog';
 import { Hero } from '../../hero';
 import { ironPlate } from '../../plates';
 import { describeSets } from '../../progress';
+import { exerciseCount } from '../../routines';
 import { completedExercises, formatDate, isExerciseDone, sessionSummary, useWorkouts } from '../../store';
 import { Button, ExerciseRow, Icon, Page, Touch, useToday, useUI } from '../../ui';
 import { addDays, goalOf, hasWork, suggest, weekdayName, weekStart, weekStatus } from '../../week';
@@ -135,7 +136,7 @@ function describeToday({ routines, sessions, week, lookOf, update, restFor }, da
   };
   return {
     plate: look.plate, label: labels[suggestion.reason](), title: look.name,
-    subtitle: `${routine.items.length} ejercicios, unos ${estimateMinutes(routine.items, restFor)} min`,
+    subtitle: `${exerciseCount(routine.items)}, unos ${estimateMinutes(routine.items, restFor)} min`,
     actions: [['Empezar', () => start(routine)], ['Elegir otra', () => choose()]], list: planned(routine.items),
   };
 }
@@ -157,7 +158,7 @@ function describeDay({ routines, lookOf, restFor }, { date, done, plan }, today,
     const look = lookOf(plan);
     return {
       plate: look.plate, label: past ? `Pendiente del ${name}` : `Para ${dayLabel(date, today)}`, title: look.name,
-      subtitle: `${routine.items.length} ejercicios, unos ${estimateMinutes(routine.items, restFor)} min`,
+      subtitle: `${exerciseCount(routine.items)}, unos ${estimateMinutes(routine.items, restFor)} min`,
       actions: past ? [['Hacerla hoy', () => start(routine)]] : [['Hacerla hoy', () => start(routine)], ['Cambiar', () => choose(date)]],
       list: planned(routine.items),
     };

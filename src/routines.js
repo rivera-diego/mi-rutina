@@ -69,3 +69,5 @@ export function isRoutine(routine, exercises) {
     && routine.items.every(item => isItem(item, exercises))
     && new Set(routine.items.map(([id]) => id)).size === routine.items.length;
 }
+
+export const exerciseCount = items => items.length === 1 ? '1 ejercicio' : `${items.length} ejercicios`;

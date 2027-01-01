@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, marginBottom: 20 },
   label: { fontFamily: fonts.medium, fontSize: 16 },
   // Room for two lines and the buttons, so that the days below stay in place when choosing another one.
-  text: { minHeight: 222, justifyContent: 'flex-end' },
+  text: { minHeight: 226, justifyContent: 'flex-end' },
   title: { marginTop: 18, marginBottom: 2 },
   // Separate texts that overlap, as Android would cut the letters with a tighter line height.
   line: { fontFamily: fonts.display, fontSize: 86, lineHeight: 102, marginTop: -22 },

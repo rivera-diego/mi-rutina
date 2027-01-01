@@ -79,13 +79,14 @@ export function hasWork(session) {
 // Whether it counts toward the weekly goal and the progress.
 export const counts = session => Boolean(session.finishedAt) && hasWork(session);
 
-/* The plan is { schedule, since, planned, goal }:
+/* The plan is { schedule, since, planned, plannedAt, goal }:
    - schedule: a routine id or null for each weekday, repeated every week from the date `since` on.
    - planned: changes for a single date, where null is a day off.
+   - plannedAt: when each date was chosen, so that sessions from before do not fulfill it.
    - goal: workouts per week, only used while the schedule is empty. */
 
 export function upgradeWeek(saved, today) {
-  return { goal: 4, planned: {}, schedule: DEFAULT_SCHEDULE, since: today, ...saved };
+  return { goal: 4, planned: {}, plannedAt: {}, schedule: DEFAULT_SCHEDULE, since: today, ...saved };
 }
 
 // Routines that were deleted leave their days free.
@@ -108,24 +109,25 @@ export function goalOf(week) {
 }
 
 // A null id leaves the day free. Nothing is kept when it matches the schedule.
-export function withPlan(week, date, id) {
+export function withPlan(week, date, id, now = Date.now()) {
   const { [date]: _, ...planned } = week.planned;
   if (scheduled(week, date) !== id) planned[date] = id;
-  return { ...week, planned };
+  return { ...week, planned, plannedAt: { ...week.plannedAt, [date]: now } };
 }
 
 // Sets a weekday for every week. The days of this week that already passed keep what they had.
-export function withSchedule(week, index, id, today) {
-  const monday = weekStart(today);
-  const next = { ...week, schedule: week.schedule.map((current, i) => i === index ? id : current) };
+export function withSchedule(week, index, id, today, now = Date.now()) {
+  const schedule = week.schedule.map((current, i) => i === index ? id : current);
   const planned = Object.fromEntries(Object.entries(week.planned).filter(([date]) => date < today || weekdayIndex(date) !== index));
-  const past = addDays(monday, index);
-  if (past < today) planned[past] = planFor(past, week);
-  return { ...next, planned };
+  const date = addDays(weekStart(today), index);
+  if (date < today) planned[date] = planFor(date, week);
+  const plannedAt = date < today ? week.plannedAt : { ...week.plannedAt, [date]: now };
+  return { ...week, schedule, planned, plannedAt };
 }
 
 /* Each day lists its finished sessions and its plan, if that plan is still to be done.
    A routine done on another day of the week fulfills its earliest open plan, one plan per session.
+   It has to be started after choosing that plan: choosing it again means doing it again.
    Past weeks only show what was done. */
 export function weekStatus(monday, sessions, week, today) {
   const dates = weekDates(monday);
@@ -137,8 +139,8 @@ export function weekStatus(monday, sessions, week, today) {
     open.set(session.date, null);
     return false;
   });
-  for (const { workoutId } of extra) {
-    const match = dates.find(date => open.get(date) === workoutId);
+  for (const { id, workoutId } of extra) {
+    const match = dates.find(date => open.get(date) === workoutId && !(week.plannedAt?.[date] > Number(id)));
     if (match) open.set(match, null);
   }
   const days = dates.map(date => {

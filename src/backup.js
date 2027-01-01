@@ -24,11 +24,12 @@ function isSession(session, exercises) {
 }
 
 function readWeek(week, today) {
-  const { goal, planned, schedule, since } = isObject(week) ? week : {};
+  const { goal, planned, plannedAt, schedule, since } = isObject(week) ? week : {};
   const entries = Object.entries(isObject(planned) ? planned : {}).filter(([date, id]) => isDate(date) && isId(id));
+  const times = Object.entries(isObject(plannedAt) ? plannedAt : {}).filter(([date, time]) => isDate(date) && isAmount(time));
   const hasSchedule = Array.isArray(schedule) && schedule.length === 7 && schedule.every(isId) && isDate(since);
   return upgradeWeek({
-    goal: goal >= 1 && goal <= 7 ? Math.round(goal) : 4, planned: Object.fromEntries(entries),
+    goal: goal >= 1 && goal <= 7 ? Math.round(goal) : 4, planned: Object.fromEntries(entries), plannedAt: Object.fromEntries(times),
     ...(hasSchedule && { schedule, since }),
   }, today);
 }

@@ -144,7 +144,7 @@ export function Button({ title, detail, onPress, icon, variant = 'quiet', plate,
   const background = primary ? plate?.bg ?? colors.accent : colors.raised;
   const color = primary ? plate?.ink ?? colors.ink : colors.text;
   return (
-    <Touch disabled={disabled} onPress={onPress} style={[ui.button, { backgroundColor: background }]}>
+    <Touch disabled={disabled} onPress={onPress} style={[ui.button, detail && styles.twoLines, { backgroundColor: background }]}>
       {icon && <Icon name={icon} color={color} />}
       <View style={detail && styles.shrink}>
         <Text style={[ui.buttonText, { color }]}>{title}</Text>
@@ -226,6 +226,7 @@ export function PlateMark({ plate, size = 28 }) {
 const styles = StyleSheet.create({
   touch: { transitionProperty: ['transform', 'opacity'], transitionDuration: 120 },
   mark: { alignItems: 'center', justifyContent: 'center' },
+  twoLines: { paddingVertical: 4 },
   shrink: { flexShrink: 1 },
   detail: { textAlign: 'center' },
   segments: { flexDirection: 'row', borderRadius: 12, padding: 4 },
