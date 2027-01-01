@@ -4,7 +4,7 @@ import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { readBackup } from '../backup';
-import { exercises } from '../catalog';
+import { exercises, templates } from '../catalog';
 import { useWorkouts } from '../store';
 import { Back, Button, Icon, Page, Touch, useUI } from '../ui';
 import { dateKey } from '../week';
@@ -69,9 +69,9 @@ function Backup() {
     // Other apps often hand over JSON files with a generic type.
     const { canceled, result } = await File.pickFileAsync({ mimeTypes: '*/*' });
     if (canceled) return;
-    const data = readBackup(await result.text(), exercises);
+    const data = readBackup(await result.text(), { exercises, templates }, dateKey());
     Alert.alert('¿Reemplazar tus registros?',
-      `La copia tiene ${amount(data.sessions.length)}. Se borrará lo que tienes ahora: ${amount(sessions.length)} y tus planes.`, [
+      `La copia tiene ${amount(data.sessions.length)}. Se borrará lo que tienes ahora: ${amount(sessions.length)}, tus rutinas y tu calendario.`, [
         { text: 'Cancelar', style: 'cancel' },
         { text: 'Reemplazar', style: 'destructive', onPress: () => {
           if (restore(data)) Alert.alert('Copia restaurada', `Recuperaste ${amount(data.sessions.length)}.`);

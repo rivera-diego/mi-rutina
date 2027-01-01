@@ -1,7 +1,8 @@
-// Pure week logic. Dates are local 'YYYY-MM-DD' keys, so they sort and compare as text.
+// Pure date and planning logic. Dates are local 'YYYY-MM-DD' keys, so they sort and compare as text.
 const LEGACY_IDS = { lun: 'superior-a', mie: 'inferior-a', vie: 'superior-b', sab: 'inferior-b' };
-const WEEKDAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const DEFAULT_SCHEDULE = ['superior-a', null, 'inferior-a', null, 'superior-b', 'inferior-b', null];
+export const WEEKDAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 export function dateKey(date = new Date()) {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
@@ -24,7 +25,10 @@ export function daysBetween(from, to) {
   return Math.round((parseDate(to) - parseDate(from)) / 86400000);
 }
 
-const weekdayIndex = key => (parseDate(key).getDay() + 6) % 7;
+// 0 is Monday.
+export function weekdayIndex(key) {
+  return (parseDate(key).getDay() + 6) % 7;
+}
 
 export function weekStart(key) {
   return addDays(key, -weekdayIndex(key));
@@ -42,7 +46,30 @@ export const capitalize = text => text[0].toUpperCase() + text.slice(1);
 
 export function shortDate(key) {
   const [, month, day] = key.split('-').map(Number);
-  return `${day} ${MONTHS[month - 1]}`;
+  return `${day} ${MONTHS[month - 1].slice(0, 3)}`;
+}
+
+// A month is identified by its first day.
+export function monthStart(key) {
+  return `${key.slice(0, 8)}01`;
+}
+
+export function addMonths(month, amount) {
+  const date = parseDate(month);
+  date.setMonth(date.getMonth() + amount);
+  return dateKey(date);
+}
+
+export function monthName(month) {
+  return `${capitalize(MONTHS[Number(month.slice(5, 7)) - 1])} ${month.slice(0, 4)}`;
+}
+
+// The Mondays of the weeks that touch a month.
+export function monthWeeks(month) {
+  const next = addMonths(month, 1);
+  const mondays = [];
+  for (let monday = weekStart(month); monday < next; monday = addDays(monday, 7)) mondays.push(monday);
+  return mondays;
 }
 
 export function hasWork(session) {
@@ -52,66 +79,102 @@ export function hasWork(session) {
 // Whether it counts toward the weekly goal and the progress.
 export const counts = session => Boolean(session.finishedAt) && hasWork(session);
 
-// Each day lists its finished sessions and its plan, if that plan is still to be done.
-export function weekStatus(monday, sessions, planned, today) {
-  const finished = sessions.filter(counts);
-  const days = weekDates(monday).map(date => {
+/* The plan is { schedule, since, planned, goal }:
+   - schedule: a routine id or null for each weekday, repeated every week from the date `since` on.
+   - planned: changes for a single date, where null is a day off.
+   - goal: workouts per week, only used while the schedule is empty. */
+
+export function upgradeWeek(saved, today) {
+  return { goal: 4, planned: {}, schedule: DEFAULT_SCHEDULE, since: today, ...saved };
+}
+
+// Routines that were deleted leave their days free.
+export function withKnownRoutines(week, routines) {
+  const known = id => routines.some(routine => routine.id === id) ? id : null;
+  return {
+    ...week, schedule: week.schedule.map(known),
+    planned: Object.fromEntries(Object.entries(week.planned).map(([date, id]) => [date, known(id)])),
+  };
+}
+
+const scheduled = (week, date) => date >= week.since ? week.schedule[weekdayIndex(date)] : null;
+
+export function planFor(date, week) {
+  return Object.hasOwn(week.planned, date) ? week.planned[date] : scheduled(week, date);
+}
+
+export function goalOf(week) {
+  return week.schedule.filter(Boolean).length || week.goal;
+}
+
+// A null id leaves the day free. Nothing is kept when it matches the schedule.
+export function withPlan(week, date, id) {
+  const { [date]: _, ...planned } = week.planned;
+  if (scheduled(week, date) !== id) planned[date] = id;
+  return { ...week, planned };
+}
+
+// Sets a weekday for every week. The days of this week that already passed keep what they had.
+export function withSchedule(week, index, id, today) {
+  const monday = weekStart(today);
+  const next = { ...week, schedule: week.schedule.map((current, i) => i === index ? id : current) };
+  const planned = Object.fromEntries(Object.entries(week.planned).filter(([date]) => date < today || weekdayIndex(date) !== index));
+  const past = addDays(monday, index);
+  if (past < today) planned[past] = planFor(past, week);
+  return { ...next, planned };
+}
+
+/* Each day lists its finished sessions and its plan, if that plan is still to be done.
+   A routine done on another day of the week fulfills its earliest open plan, one plan per session.
+   Past weeks only show what was done. */
+export function weekStatus(monday, sessions, week, today) {
+  const dates = weekDates(monday);
+  const finished = sessions.filter(session => counts(session) && session.date >= dates[0] && session.date <= dates[6])
+    .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const open = new Map(dates.map(date => [date, monday < weekStart(today) ? null : planFor(date, week)]));
+  const extra = finished.filter(session => {
+    if (open.get(session.date) !== session.workoutId) return true;
+    open.set(session.date, null);
+    return false;
+  });
+  for (const { workoutId } of extra) {
+    const match = dates.find(date => open.get(date) === workoutId);
+    if (match) open.set(match, null);
+  }
+  const days = dates.map(date => {
     const done = finished.filter(session => session.date === date);
-    const plan = done.some(session => session.workoutId === planned[date]) ? null : planned[date] ?? null;
+    const plan = open.get(date);
     const state = done.length ? 'done' : !plan ? 'empty' : date < today ? 'pending' : 'planned';
     return { date, done, plan, state };
   });
-  return { days, count: days.reduce((total, day) => total + day.done.length, 0) };
+  return { days, count: finished.length };
 }
 
-export function suggest(workouts, sessions, { planned, goal }, today) {
-  const { days, count } = weekStatus(weekStart(today), sessions, planned, today);
-  const plans = days.filter(day => day.plan);
+const LOOKAHEAD = 4;
+
+/* What to do next: today's plan, or else the earliest one left behind this week, or else the next day planned.
+   Without any plan, the routine that follows the last one done. */
+export function suggest(routines, sessions, week, today) {
+  const { days } = weekStatus(weekStart(today), sessions, week, today);
   const pick = (reason, day) => ({ reason, workoutId: day.plan, date: day.date });
 
-  const current = plans.find(day => day.date === today);
+  const current = days.find(day => day.date === today && day.plan);
   if (current) return pick('today', current);
-  const pending = plans.find(day => day.date < today);
+  const pending = days.find(day => day.plan && day.date < today);
   if (pending) return pick('pending', pending);
+  for (let i = 0; i < LOOKAHEAD; i++) {
+    const upcoming = weekStatus(addDays(weekStart(today), i * 7), sessions, week, today).days
+      .find(day => day.plan && day.date > today);
+    if (upcoming) return pick('upcoming', upcoming);
+  }
 
+  if (!routines.length) return { reason: 'none', workoutId: null };
   const last = sessions.filter(counts).reduce((a, b) => a && a.date > b.date ? a : b, null);
-  const from = workouts.findIndex(workout => workout.id === last?.workoutId) + 1;
-  const rotation = workouts.map((_, i) => workouts[(from + i) % workouts.length].id);
-  const used = new Set(days.flatMap(day => [day.plan, ...day.done.map(session => session.workoutId)]));
-  const next = rotation.find(id => !used.has(id));
-  if (next) return { reason: 'next', workoutId: next };
-
-  if (plans.length) return pick('upcoming', plans[0]);
-  return count < goal ? { reason: 'next', workoutId: rotation[0] } : { reason: 'complete', workoutId: null };
+  const index = routines.findIndex(routine => routine.id === last?.workoutId);
+  return { reason: 'next', workoutId: routines[(index + 1) % routines.length].id };
 }
 
-// A workout done on another day of the week takes the place of its earliest open plan.
-export function settlePlan(planned, sessions, session) {
-  if (!counts(session) || planned[session.date] === session.workoutId) return planned;
-  const { days } = weekStatus(weekStart(session.date), sessions, planned, session.date);
-  const match = days.find(day => day.plan === session.workoutId);
-  return match ? withPlan(planned, match.date, null) : planned;
-}
-
-export function withPlan(planned, date, workoutId) {
-  const { [date]: _, ...rest } = planned;
-  return workoutId ? { ...rest, [date]: workoutId } : rest;
-}
-
-export function swapPlans(planned, from, to) {
-  return withPlan(withPlan(planned, from, planned[to]), to, planned[from]);
-}
-
-// Fills only free days from today on with what was done, or else planned, a week earlier.
-export function copyPreviousWeek(monday, sessions, planned, today) {
-  const source = weekStatus(addDays(monday, -7), sessions, planned, today).days;
-  const target = weekStatus(monday, sessions, planned, today).days;
-  return target.reduce((next, { date, state }, i) => {
-    const workoutId = source[i].done[0]?.workoutId ?? source[i].plan;
-    return workoutId && state === 'empty' && date >= today ? withPlan(next, date, workoutId) : next;
-  }, planned);
-}
-
+// `workouts` are the templates, which keep the ids of the workouts of 1.0.x.
 export function migrateSessions(old, workouts) {
   return old.map(({ day, ...session }) => {
     const workout = workouts.find(item => item.id === LEGACY_IDS[day]);

@@ -19,6 +19,32 @@ export function bestSet(sets) {
   return sets.reduce((best, set) => best && !beats(set, best) ? best : set, null);
 }
 
+// A range, or a single value when both ends are equal.
+const between = (values, join) => {
+  const [min, max] = [Math.min(...values), Math.max(...values)];
+  return min === max ? String(min) : join(min, max);
+};
+
+// Sums up the sets of an exercise: '3 series de 9 a 12 con 60 kg'. No-break spaces keep each amount together.
+export function describeSets(sets) {
+  const minutes = sets.filter(set => set.minutes != null);
+  if (minutes.length) return `${minutes.reduce((total, set) => total + set.minutes, 0)}\u00a0min`;
+  const count = `${sets.length}\u00a0${sets.length === 1 ? 'serie' : 'series'}`;
+  const reps = between(sets.map(set => set.reps), (min, max) => `${min}\u00a0a\u00a0${max}`);
+  const weights = sets.map(set => set.kg ?? 0);
+  if (!Math.max(...weights)) return `${count} de\u00a0${reps}`;
+  const kg = between(weights, (min, max) => min ? `${min}\u00a0a\u00a0${max}` : `hasta\u00a0${max}`);
+  return `${count} de\u00a0${reps} con\u00a0${kg}\u00a0kg`;
+}
+
+/* The exercise to do after `index`, or undefined when none is left. `done` has one value per exercise.
+   After finishing one it goes back to the first still to do. Leaving one undone, maybe because its machine
+   is taken, moves on to the next, and only returns to it at the end. */
+export function nextExercise(done, index) {
+  const order = done.map((_, i) => done[index] ? i : (index + 1 + i) % done.length);
+  return order.find(i => i !== index && !done[i]);
+}
+
 // Finished sessions from oldest to newest. Ids are the time each one was created.
 export function finishedSessions(sessions) {
   return sessions.filter(counts).sort((a, b) => a.date === b.date ? a.id - b.id : a.date < b.date ? -1 : 1);
@@ -32,7 +58,7 @@ export function exerciseHistory(sessions, exercise) {
     const best = bestSet(sets);
     const record = Boolean(top) && beats(best, top);
     if (!top || record) top = best;
-    return { id: session.id, date: session.date, workoutId: session.workoutId, name: session.name, sets, best, record };
+    return { id: session.id, date: session.date, session, sets, best, record };
   });
 }
 
