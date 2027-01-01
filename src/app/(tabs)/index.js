@@ -54,7 +54,7 @@ export default function Home() {
     };
     if (rest) return {
       label: 'Hecho hoy', title: doneToday.name, subtitle: sessionSummary(doneToday),
-      actions: [['Ver registro', () => router.push({ pathname: '/history', params: { id: doneToday.id } })], ['Entrenar más', choose]],
+      actions: [['Ver registro', () => router.push({ pathname: '/progress', params: { id: doneToday.id } })], ['Entrenar más', choose]],
     };
     if (suggested) return {
       label: labels[suggestion.reason](suggestion.date), title: suggested.name,

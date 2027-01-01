@@ -4,7 +4,7 @@ import { fonts, Icon, useUI } from '../../ui';
 const tabs = [
   ['index', 'Hoy', 'barbell'],
   ['week', 'Semana', 'calendar'],
-  ['history', 'Historial', 'time'],
+  ['progress', 'Progreso', 'stats-chart'],
   ['catalog', 'Ejercicios', 'body'],
 ];
 

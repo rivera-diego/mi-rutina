@@ -185,6 +185,31 @@ export function ExerciseRow({ id, name, subtitle, onPress, plate, done = false, 
   );
 }
 
+// Switches between views of the same screen. `options` are [value, label] pairs.
+export function Segments({ options, value, onChange }) {
+  const { colors, ui } = useUI();
+  return (
+    <View accessibilityRole="tablist" style={[styles.segments, { backgroundColor: colors.raised }]}>
+      {options.map(([option, label]) => (
+        <Touch key={option} accessibilityRole="tab" accessibilityState={{ selected: option === value }} onPress={() => onChange(option)}
+          style={[styles.segment, option === value && { backgroundColor: colors.accent }]}>
+          <Text style={[ui.label, option === value && { color: colors.ink }]}>{label}</Text>
+        </Touch>
+      ))}
+    </View>
+  );
+}
+
+export function Stat({ label, value }) {
+  const { ui } = useUI();
+  return (
+    <View accessible style={styles.stat}>
+      <Text style={ui.caption}>{label}</Text>
+      <Text style={ui.h2}>{value}</Text>
+    </View>
+  );
+}
+
 // A plate seen from the front, with a check.
 export function PlateMark({ plate, size = 28 }) {
   return (
@@ -197,6 +222,9 @@ export function PlateMark({ plate, size = 28 }) {
 const styles = StyleSheet.create({
   touch: { transitionProperty: ['transform', 'opacity'], transitionDuration: 120 },
   mark: { alignItems: 'center', justifyContent: 'center' },
+  segments: { flexDirection: 'row', borderRadius: 12, padding: 4 },
+  segment: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 9, paddingHorizontal: 8 },
+  stat: { flex: 1, gap: 2 },
 });
 
 const createStyles = colors => StyleSheet.create({

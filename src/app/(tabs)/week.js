@@ -5,10 +5,9 @@ import { DayPlate, dayStates } from '../../barbell';
 import { workouts } from '../../catalog';
 import { useWorkouts } from '../../store';
 import { Button, Icon, IconButton, Page, Touch, useToday, useUI } from '../../ui';
-import { addDays, shortDate, weekdayName, weekStart, weekStatus } from '../../week';
+import { addDays, capitalize, shortDate, weekdayName, weekStart, weekStatus } from '../../week';
 
 const workoutName = id => workouts.find(workout => workout.id === id)?.name ?? id;
-const capitalize = text => text[0].toUpperCase() + text.slice(1);
 
 export default function Week() {
   const { colors, ui } = useUI();
@@ -35,7 +34,7 @@ export default function Week() {
       }
       if (movePlan(moving, date)) setMoving(null);
     } else if (planned) setSelected(selected === date ? null : date);
-    else if (done.length) router.push({ pathname: '/history', params: { id: done.at(-1).id } });
+    else if (done.length) router.push({ pathname: '/progress', params: { id: done.at(-1).id } });
     else if (date >= today) router.push({ pathname: '/choose', params: { date } });
   }
 

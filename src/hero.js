@@ -42,7 +42,7 @@ export function Hero({ plate, label, title, subtitle, actions, corner }) {
 
 const styles = StyleSheet.create({
   hero: { paddingHorizontal: 20, paddingBottom: 22, overflow: 'hidden' },
-  plate: { position: 'absolute', top: -16, right: -160, width: 400, height: 400, borderRadius: 200, borderWidth: 22, borderColor: 'rgba(0,0,0,.08)', backgroundColor: 'rgba(0,0,0,.09)', alignItems: 'center', justifyContent: 'center' },
+  plate: { position: 'absolute', top: 8, right: -160, width: 400, height: 400, borderRadius: 200, borderWidth: 22, borderColor: 'rgba(0,0,0,.08)', backgroundColor: 'rgba(0,0,0,.09)', alignItems: 'center', justifyContent: 'center' },
   face: { width: 190, height: 190, borderRadius: 95, borderWidth: 10, borderColor: 'rgba(255,255,255,.14)', backgroundColor: 'rgba(0,0,0,.1)', alignItems: 'center', justifyContent: 'center' },
   hole: { width: 56, height: 56, borderRadius: 28 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, marginBottom: 20 },
