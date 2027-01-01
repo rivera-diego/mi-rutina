@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
-import { Back, Icon, Page, useUI } from '../ui';
+import { Text, View } from 'react-native';
+import { Back, Icon, Page, Touch, useUI } from '../ui';
 
 const options = [
   ['system', 'Sistema', 'phone-portrait-outline'],
@@ -15,14 +15,14 @@ export default function Appearance() {
     <Page>
       <Back onPress={() => router.back()} />
       <Text style={ui.title}>Apariencia</Text>
-      <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
+      <View accessibilityRole="radiogroup">
         {options.map(([value, label, icon]) => (
-          <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: mode === value }}
-            onPress={() => changeMode(value)} style={[ui.row, mode === value && ui.completed]}>
-            <Icon name={icon} color={colors.accent} />
-            <View style={ui.rowText}><Text style={ui.rowTitle}>{label}</Text></View>
+          <Touch key={value} accessibilityRole="radio" accessibilityState={{ checked: mode === value }}
+            onPress={() => changeMode(value)} style={ui.row}>
+            <Icon name={icon} size={24} />
+            <View style={ui.rowText}><Text style={ui.label}>{label}</Text></View>
             {mode === value && <Icon name="checkmark-circle" color={colors.accent} />}
-          </Pressable>
+          </Touch>
         ))}
       </View>
     </Page>

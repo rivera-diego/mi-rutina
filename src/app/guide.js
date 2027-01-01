@@ -13,7 +13,7 @@ export default function Guide() {
       <Back onPress={() => router.back()} />
       {exercise && <>
         <Text style={ui.title}>{exercise.name}</Text>
-        <Text style={ui.caption}>{exercise.equipment ?? exercise.description}</Text>
+        <Text style={ui.body}>{exercise.equipment ?? exercise.description}</Text>
         <ExerciseTechnique key={id} id={id} />
       </>}
     </Page>
