@@ -137,8 +137,8 @@ export function Touch({ style, disabled = false, solid = false, children, ...pro
   );
 }
 
-// `plate` paints a primary button with the color of a workout.
-export function Button({ title, onPress, icon, variant = 'quiet', plate, disabled = false }) {
+// `plate` paints a primary button with the color of a routine. `detail` adds a second line.
+export function Button({ title, detail, onPress, icon, variant = 'quiet', plate, disabled = false }) {
   const { colors, ui } = useUI();
   const primary = variant === 'primary';
   const background = primary ? plate?.bg ?? colors.accent : colors.raised;
@@ -146,7 +146,10 @@ export function Button({ title, onPress, icon, variant = 'quiet', plate, disable
   return (
     <Touch disabled={disabled} onPress={onPress} style={[ui.button, { backgroundColor: background }]}>
       {icon && <Icon name={icon} color={color} />}
-      <Text style={[ui.buttonText, { color }]}>{title}</Text>
+      <View style={detail && styles.shrink}>
+        <Text style={[ui.buttonText, { color }]}>{title}</Text>
+        {detail && <Text numberOfLines={1} style={[ui.caption, styles.detail, { color }]}>{detail}</Text>}
+      </View>
     </Touch>
   );
 }
@@ -170,7 +173,7 @@ export function Back({ onPress, label = 'Volver', color }) {
   );
 }
 
-export function ExerciseRow({ id, name, subtitle, onPress, plate, done = false, active = false }) {
+export function ExerciseRow({ id, name, subtitle, onPress, plate, done = false, active = false, icon = 'chevron-forward' }) {
   const { colors, ui } = useUI();
   return (
     <Touch onPress={onPress} accessibilityLabel={`${name}, ${subtitle}${done ? ', terminado' : ''}`}
@@ -181,7 +184,7 @@ export function ExerciseRow({ id, name, subtitle, onPress, plate, done = false, 
         <Text style={ui.caption}>{subtitle}</Text>
       </View>
       {done ? <PlateMark plate={plate ?? ironPlate} />
-        : <Icon name="chevron-forward" color={colors.muted} size={18} />}
+        : <Icon name={icon} color={colors.muted} size={18} />}
     </Touch>
   );
 }
@@ -223,6 +226,8 @@ export function PlateMark({ plate, size = 28 }) {
 const styles = StyleSheet.create({
   touch: { transitionProperty: ['transform', 'opacity'], transitionDuration: 120 },
   mark: { alignItems: 'center', justifyContent: 'center' },
+  shrink: { flexShrink: 1 },
+  detail: { textAlign: 'center' },
   segments: { flexDirection: 'row', borderRadius: 12, padding: 4 },
   segment: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 9, paddingHorizontal: 8 },
   stat: { flex: 1, gap: 2 },

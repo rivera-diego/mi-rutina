@@ -12,6 +12,8 @@ function Navigation() {
     }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="choose" options={{ animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="new-routine" options={{ animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="add-exercise" options={{ animation: 'slide_from_bottom' }} />
       <Stack.Screen name="session-exercises" options={{ animation: 'slide_from_bottom' }} />
     </Stack>
   );

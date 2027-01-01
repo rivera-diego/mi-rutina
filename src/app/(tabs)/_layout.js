@@ -3,9 +3,9 @@ import { fonts, Icon, useUI } from '../../ui';
 
 const tabs = [
   ['index', 'Hoy', 'barbell'],
-  ['week', 'Semana', 'calendar'],
+  ['calendar', 'Calendario', 'calendar'],
+  ['routines', 'Rutinas', 'clipboard'],
   ['progress', 'Progreso', 'stats-chart'],
-  ['catalog', 'Ejercicios', 'body'],
 ];
 
 export default function TabLayout() {
