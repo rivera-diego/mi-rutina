@@ -1,8 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInLeft, FadeInRight, LinearTransition } from 'react-native-reanimated';
-import { plateOf } from './plates';
-import { fonts, Icon, PlateMark, useUI } from './ui';
-import { weekdayName } from './week';
+import { useWorkouts } from './store';
+import { fonts, Icon, PlateMark, Touch, useUI } from './ui';
+import { shortDate, weekdayName } from './week';
 
 const STEEL = '#94969c';
 const COLLAR = '#7d7f85';
@@ -13,6 +13,7 @@ export const dayStates = { done: 'hecho', planned: 'planeado', pending: 'pendien
 // One plate per workout done this week, and an empty slot for each one left to reach the goal.
 export function Barbell({ done, goal }) {
   const { colors } = useUI();
+  const { lookOf } = useWorkouts();
   const loaded = done.slice(-MAX);
   const slots = Array.from({ length: Math.max(loaded.length, goal) }, (_, i) => loaded[i] ?? null);
   const width = slots.length > 5 ? 12 : slots.length > 4 ? 15 : 18;
@@ -27,7 +28,7 @@ export function Barbell({ done, goal }) {
           return session
             ? <Animated.View key={session.id} layout={LinearTransition}
               entering={(left ? FadeInLeft : FadeInRight).delay(250 + i * 90).springify()}
-              style={[styles.plate, size, { backgroundColor: plateOf(session.workoutId).bg }]}>
+              style={[styles.plate, size, { backgroundColor: lookOf(session.workoutId, session).plate.bg }]}>
               <View style={styles.light} /><View style={styles.shade} />
             </Animated.View>
             : <View key={`slot-${i}`} style={[styles.plate, styles.slot, size, { borderColor: colors.border }]} />;
@@ -49,8 +50,10 @@ export function Barbell({ done, goal }) {
 // The same plates seen from the front: full when done, a ring while planned.
 export function DayPlate({ day: { done, plan, state }, size = 28 }) {
   const { colors } = useUI();
+  const { lookOf } = useWorkouts();
   if (state === 'empty') return <View style={[styles.center, { width: size, height: size }]}><View style={[styles.dot, { backgroundColor: colors.border }]} /></View>;
-  const plate = plateOf(done.at(-1)?.workoutId ?? plan);
+  const last = done.at(-1);
+  const { plate } = lookOf(last?.workoutId ?? plan, last);
   if (state === 'done') return <PlateMark plate={plate} size={size} />;
   return (
     <View style={[styles.center, { width: size, height: size, borderRadius: size / 2, borderWidth: 4, borderColor: plate.bg }]}>
@@ -59,7 +62,7 @@ export function DayPlate({ day: { done, plan, state }, size = 28 }) {
   );
 }
 
-export function WeekDays({ days, today }) {
+export function WeekDays({ days, today, selected, onSelect }) {
   const { colors } = useUI();
   return (
     <View style={styles.week}>
@@ -67,12 +70,14 @@ export function WeekDays({ days, today }) {
         const name = weekdayName(day.date);
         const style = [styles.day, { color: colors.muted }, day.date === today && { color: colors.text, fontFamily: fonts.bold }];
         return (
-          <View key={day.date} style={styles.column}>
+          <Touch key={day.date} onPress={() => onSelect(day.date)} accessibilityState={{ selected: day.date === selected }}
+            accessibilityLabel={`${name} ${shortDate(day.date)}${day.date === today ? ', hoy' : ''}, ${dayStates[day.state]}`}
+            style={[styles.column, day.date === selected && { backgroundColor: colors.raised }]}>
             <Text style={style}>{name === 'miércoles' ? 'X' : name[0].toUpperCase()}</Text>
             <DayPlate day={day} />
             <Text style={style}>{Number(day.date.slice(-2))}</Text>
             <View style={[styles.today, day.date === today && { backgroundColor: colors.text }]} />
-          </View>
+          </Touch>
         );
       })}
     </View>
@@ -95,7 +100,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4 },
   week: { flexDirection: 'row' },
-  column: { flex: 1, alignItems: 'center', gap: 6 },
+  column: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 10, borderRadius: 12 },
   day: { fontFamily: fonts.body, fontSize: 15 },
   today: { width: 20, height: 3, borderRadius: 2 },
 });
