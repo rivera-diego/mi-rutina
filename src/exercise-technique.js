@@ -45,9 +45,9 @@ export function ExerciseTechnique({ id }) {
           icon={playing ? 'pause' : 'play'} onPress={() => setPlaying(value => !value)} />
         <Text style={ui.caption}>© Gym visual</Text>
       </View>}
-      {summary && <Text style={ui.caption}>{summary}</Text>}
+      {summary && <Text style={ui.label}>{summary}</Text>}
       {exercise.steps?.map((step, i) => <Text key={step} style={ui.body}>{i + 1}. {step}</Text>)}
-      {exercise.warning && <View style={[styles.warning, { backgroundColor: colors.warning, borderColor: colors.border }]}><Text style={ui.caption}>{exercise.warning}</Text></View>}
+      {exercise.warning && <View style={[styles.warning, { backgroundColor: colors.warning }]}><Text style={ui.body}>{exercise.warning}</Text></View>}
     </View>
   );
 }
@@ -56,5 +56,5 @@ const styles = StyleSheet.create({
   stage: { width: '100%', maxWidth: 460, aspectRatio: 1.12, alignSelf: 'center', borderRadius: 12, backgroundColor: '#fff', overflow: 'hidden' },
   media: { width: '100%', height: '100%' },
   actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  warning: { borderRadius: 10, borderWidth: 1, padding: 10 },
+  warning: { borderRadius: 10, padding: 12 },
 });

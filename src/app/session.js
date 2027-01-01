@@ -1,17 +1,19 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { exerciseMedia, exercises } from '../catalog';
 import { ExerciseTechnique } from '../exercise-technique';
+import { plateOf } from '../plates';
 import { CardioForm, SetTable } from '../sets';
 import { completedExercises, isExerciseDone, previousRecord, useWorkouts } from '../store';
-import { Back, Button, Icon, IconButton, Page, showHistory, useUI } from '../ui';
+import { Back, Button, fonts, goHome, Icon, IconButton, Page, Touch, useUI } from '../ui';
 
 const clock = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 function Rest({ until, onChange }) {
-  const { colors, ui } = useUI();
+  const { ui } = useUI();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 250);
@@ -19,17 +21,17 @@ function Rest({ until, onChange }) {
   }, []);
   const seconds = Math.max(0, Math.ceil((until - now) / 1000));
   return (
-    <View style={[styles.rest, { backgroundColor: seconds ? colors.surface : colors.completed }]}>
+    <Animated.View entering={FadeInDown.duration(200)} style={styles.rest}>
       <View style={styles.fill}>
-        <Text style={ui.caption}>{seconds ? 'Descanso' : 'Descanso terminado'}</Text>
-        <Text style={[styles.clock, { color: colors.text }]}>{clock(seconds)}</Text>
+        <Text style={ui.caption}>{seconds ? 'Descanso' : 'A la siguiente'}</Text>
+        <Text style={[ui.title, styles.clock]} maxFontSizeMultiplier={1.1}>{clock(seconds)}</Text>
       </View>
       {seconds > 0 && <>
         <Button title="−30 s" onPress={() => onChange(until - 30000)} />
         <Button title="+30 s" onPress={() => onChange(until + 30000)} />
       </>}
       <Button title={seconds ? 'Saltar' : 'Listo'} onPress={() => onChange(null)} />
-    </View>
+    </Animated.View>
   );
 }
 
@@ -38,19 +40,22 @@ export default function Session() {
   const { id } = useLocalSearchParams();
   const { sessions, update, confirmFinish } = useWorkouts();
   const session = sessions.find(item => item.id === id);
+  const plate = plateOf(session?.workoutId);
 
   if (!session || session.finishedAt) {
-    return <Page><Back onPress={() => router.replace('/')} /><Text style={ui.body}>La sesión ya está cerrada.</Text></Page>;
+    return <Page tint={plate}><Back onPress={goHome} /><Text style={ui.title}>Entrenamiento guardado</Text></Page>;
   }
 
   const { items, entries } = session;
   const index = items[session.index] ? session.index : 0;
   const isDone = ([exercise, target]) => isExerciseDone(entries[exercise], target);
+  const done = isDone(items[index]);
   // The next one still to do, going back to any that were skipped.
   const next = items.map((_, i) => (index + 1 + i) % items.length).find(i => i !== index && !isDone(items[i]));
+  const variant = done ? 'primary' : 'quiet';
 
   return (
-    <Page key={items[index][0]} footer={<View style={ui.footer}>
+    <Exercise key={items[index][0]} session={session} item={items[index]} position={index} plate={plate} footer={<View style={ui.footer}>
       {session.restUntil && <Rest until={session.restUntil} onChange={restUntil => update(id, { restUntil })} />}
       <View style={styles.actions}>
         <View style={styles.fill}>
@@ -58,18 +63,16 @@ export default function Session() {
         </View>
         <View style={styles.main}>
           {next === undefined
-            ? <Button title="Terminar sesión" icon="checkmark" variant={isDone(items[index]) ? 'primary' : 'quiet'} onPress={() => confirmFinish(id, () => showHistory(id))} />
-            : <Button title="Siguiente" icon="arrow-forward" variant={isDone(items[index]) ? 'primary' : 'quiet'} onPress={() => update(id, { index: next })} />}
+            ? <Button title="Terminar sesión" variant={variant} plate={plate} onPress={() => confirmFinish(id, goHome)} />
+            : <Button title="Siguiente" icon="arrow-forward" variant={variant} plate={plate} onPress={() => update(id, { index: next })} />}
         </View>
       </View>
-    </View>}>
-      <Exercise session={session} item={items[index]} position={index} />
-    </Page>
+    </View>} />
   );
 }
 
-function Exercise({ session, item: [exerciseId, target, goal], position }) {
-  const { colors, ui } = useUI();
+function Exercise({ session, item: [exerciseId, target, goal], position, plate, footer }) {
+  const { ui } = useUI();
   const { sessions, saveEntry, restFor, setRest } = useWorkouts();
   const [technique, setTechnique] = useState(false);
   const { id, items, entries } = session;
@@ -78,6 +81,7 @@ function Exercise({ session, item: [exerciseId, target, goal], position }) {
   const completed = completedExercises(items, entries);
   const done = isExerciseDone(entry, target);
   const rest = restFor(exerciseId);
+  const text = { color: plate.ink };
 
   function saveSets(sets, startRest) {
     // An exercise reopened by hand goes back to being completed by its sets.
@@ -85,59 +89,67 @@ function Exercise({ session, item: [exerciseId, target, goal], position }) {
     return saveEntry(id, exerciseId, changes, startRest ? Date.now() + rest * 1000 : undefined);
   }
 
-  return (
-    <>
+  const header = (
+    <View style={[styles.header, { backgroundColor: plate.bg }]}>
       <View style={ui.between}>
-        <Back label={session.name} onPress={() => router.back()} />
-        <Text style={ui.accent}>{position + 1} de {items.length}</Text>
+        <Back label={session.name} color={plate.ink} onPress={() => router.back()} />
+        <Text style={[ui.label, text]}>{position + 1} de {items.length}</Text>
       </View>
       <View accessible accessibilityRole="progressbar" accessibilityLabel={`${completed} de ${items.length} ejercicios terminados`}
-        accessibilityValue={{ min: 0, max: items.length, now: completed }}
-        style={[styles.track, { backgroundColor: colors.raised }]}>
-        <View style={[styles.progress, { backgroundColor: colors.accent, width: `${completed / items.length * 100}%` }]} />
+        accessibilityValue={{ min: 0, max: items.length, now: completed }} style={styles.segments}>
+        {items.map(([exercise, sets], i) => (
+          <View key={exercise} style={[styles.segment, { backgroundColor: plate.ink, opacity: isExerciseDone(entries[exercise], sets) ? 1 : .3 },
+            i === position && styles.current]} />
+        ))}
       </View>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: technique }}
-        accessibilityLabel={`${exercise.name}, ${technique ? 'ocultar' : 'ver'} técnica`}
-        onPress={() => setTechnique(value => !value)} style={({ pressed }) => [styles.heading, pressed && ui.dim]}>
-        <Image source={exerciseMedia[exerciseId].still} contentFit="contain" style={styles.image} />
-        <View style={ui.rowText}>
-          <Text style={ui.h2}>{exercise.name}</Text>
-          <Text style={ui.caption}>{exercise.duration ? `Objetivo: ${exercise.duration}` : exercise.equipment}</Text>
+      <Touch accessibilityState={{ expanded: technique }} accessibilityLabel={`${exercise.name}, ${technique ? 'ocultar' : 'ver'} técnica`}
+        onPress={() => setTechnique(value => !value)} style={styles.heading}>
+        <View style={styles.fill}>
+          <Text style={[styles.name, text]} maxFontSizeMultiplier={1.2}>{exercise.name}</Text>
+          <Text style={[ui.body, text]}>{exercise.duration ?? `${target} series de ${goal}`}</Text>
           <View style={styles.link}>
-            <Text style={ui.accent}>{technique ? 'Ocultar técnica' : 'Ver técnica'}</Text>
-            <Icon name={technique ? 'chevron-up' : 'chevron-down'} color={colors.accent} size={16} />
+            <Text style={[ui.label, text]}>{technique ? 'Ocultar técnica' : 'Ver técnica'}</Text>
+            <Icon name={technique ? 'chevron-up' : 'chevron-down'} color={plate.ink} size={18} />
           </View>
         </View>
-      </Pressable>
-      {technique && <ExerciseTechnique id={exerciseId} />}
+        <Image source={exerciseMedia[exerciseId].still} contentFit="contain" style={styles.image} />
+      </Touch>
+    </View>
+  );
+
+  return (
+    <Page tint={plate} header={header} footer={footer}>
+      {technique && <Animated.View entering={FadeInDown.duration(200)}><ExerciseTechnique id={exerciseId} /></Animated.View>}
       {exercise.duration
-        ? <CardioForm sets={entry.sets} goal={exercise.duration} onSave={saveSets} />
-        : <SetTable sets={entry.sets} target={target} goal={goal} previous={previousRecord(sessions, exerciseId, id)} onSave={saveSets} />}
-      {!exercise.duration && <View style={[ui.between, styles.setting]}>
+        ? <CardioForm sets={entry.sets} goal={exercise.duration} plate={plate} onSave={saveSets} />
+        : <SetTable sets={entry.sets} target={target} goal={goal} plate={plate} previous={previousRecord(sessions, exerciseId, id)} onSave={saveSets} />}
+      {!exercise.duration && <View style={ui.between}>
         <View style={ui.rowText}>
-          <Text style={ui.rowTitle}>Descanso entre series</Text>
+          <Text style={ui.label}>Descanso entre series</Text>
           <Text style={ui.caption}>Solo para este ejercicio</Text>
         </View>
         <IconButton label="Bajar descanso" icon="remove" disabled={rest <= 30} onPress={() => setRest(exerciseId, rest - 30)} />
-        <Text style={ui.rowTitle}>{clock(rest)}</Text>
+        <Text style={[ui.h2, styles.restLength]}>{clock(rest)}</Text>
         <IconButton label="Subir descanso" icon="add" disabled={rest >= 600} onPress={() => setRest(exerciseId, rest + 30)} />
       </View>}
-      <Button title={done ? 'Volver a marcar pendiente' : 'Marcar como terminado'}
-        icon={done ? 'refresh' : 'checkmark-circle-outline'} onPress={() => saveEntry(id, exerciseId, { done: !done })} />
-    </>
+      <Button title={done ? 'Volver a marcar pendiente' : 'Marcar como terminado'} onPress={() => saveEntry(id, exerciseId, { done: !done })} />
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  track: { height: 5, borderRadius: 4, overflow: 'hidden' },
-  progress: { height: '100%' },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  image: { width: 92, height: 92, borderRadius: 12, backgroundColor: '#fff' },
-  link: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  setting: { paddingHorizontal: 4 },
-  actions: { flexDirection: 'row', gap: 8 },
+  header: { paddingHorizontal: 20, paddingBottom: 18, gap: 10 },
+  segments: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 10 },
+  segment: { flex: 1, height: 4, borderRadius: 2 },
+  current: { height: 10 },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 6 },
+  name: { fontFamily: fonts.display, fontSize: 36, lineHeight: 36, marginBottom: 4 },
+  image: { width: 100, height: 100, borderRadius: 12, backgroundColor: '#ffffff' },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
+  restLength: { width: 58, textAlign: 'center' },
+  actions: { flexDirection: 'row', gap: 10 },
   fill: { flex: 1 },
   main: { flex: 1.5 },
-  clock: { fontSize: 26, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  rest: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 12, paddingRight: 6, paddingVertical: 6, borderRadius: 12 },
+  rest: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  clock: { fontVariant: ['tabular-nums'] },
 });
