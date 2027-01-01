@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import Storage from 'expo-sqlite/kv-store';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { Alert, AppState, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Alert, AppState, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { exerciseMedia } from './catalog';
 import { dateKey, weekdayName } from './week';
@@ -71,15 +71,31 @@ export function Icon({ name, size = 20, color }) {
   return <Ionicons name={name} size={size} color={color ?? colors.text} />;
 }
 
+function useKeyboardVisible() {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const listeners = [
+      Keyboard.addListener('keyboardDidShow', () => setVisible(true)),
+      Keyboard.addListener('keyboardDidHide', () => setVisible(false)),
+    ];
+    return () => listeners.forEach(listener => listener.remove());
+  }, []);
+  return visible;
+}
+
+// Android draws edge to edge, so the window does not shrink for the keyboard by itself.
 export function Page({ children, footer, scrollRef }) {
   const { ui } = useUI();
+  const typing = useKeyboardVisible();
   return (
-    <SafeAreaView style={ui.page} edges={['top', 'right', 'bottom', 'left']}>
-      <ScrollView ref={scrollRef} contentContainerStyle={ui.content} keyboardShouldPersistTaps="handled">
-        {children}
-      </ScrollView>
-      {footer}
-    </SafeAreaView>
+    <KeyboardAvoidingView behavior="padding" style={ui.page}>
+      <SafeAreaView style={ui.page} edges={['top', 'right', 'bottom', 'left']}>
+        <ScrollView ref={scrollRef} contentContainerStyle={ui.content} keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>
+        {!typing && footer}
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -195,7 +211,7 @@ const createStyles = colors => StyleSheet.create({
   primary: { backgroundColor: colors.accent, borderColor: colors.accent },
   primaryText: { color: colors.ink },
   dim: { opacity: .7 },
-  iconButton: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.surface },
+  iconButton: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   week: { flexDirection: 'row', gap: 4 },
   weekDay: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: 'transparent' },
