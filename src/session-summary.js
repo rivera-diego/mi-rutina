@@ -53,6 +53,6 @@ export function SessionSummary({ session, plate }) {
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 22, gap: 6 },
-  name: { fontFamily: fonts.display, fontSize: 60, lineHeight: 60 },
+  name: { fontFamily: fonts.display, fontSize: 60, lineHeight: 71 },
   stats: { flexDirection: 'row', gap: 12 },
 });

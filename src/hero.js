@@ -25,8 +25,11 @@ export function Hero({ plate, label, title, subtitle, actions, corner }) {
       <Animated.View key={`${label}${title}`} entering={FadeIn.duration(250)}>
         <Text style={[styles.label, text]}>{label}</Text>
         {/* The last word drops to its own line, such as the A in "Superior A". */}
-        <Text accessibilityRole="header" accessibilityLabel={title} adjustsFontSizeToFit numberOfLines={2}
-          maxFontSizeMultiplier={1.1} style={[styles.title, text]}>{title.replace(/ (\S+)$/, '\n$1')}</Text>
+        <View accessible accessibilityRole="header" accessibilityLabel={title} style={styles.title}>
+          {title.split(/ (?=\S+$)/).map((line, i) => (
+            <Text key={i} adjustsFontSizeToFit numberOfLines={1} maxFontSizeMultiplier={1.1} style={[styles.line, text]}>{line}</Text>
+          ))}
+        </View>
         <Text style={[styles.subtitle, text]}>{subtitle}</Text>
       </Animated.View>
       <View style={styles.actions}>
@@ -47,7 +50,9 @@ const styles = StyleSheet.create({
   hole: { width: 56, height: 56, borderRadius: 28 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, marginBottom: 20 },
   label: { fontFamily: fonts.medium, fontSize: 16 },
-  title: { fontFamily: fonts.display, fontSize: 86, lineHeight: 78, marginTop: 8, marginBottom: 10 },
+  title: { marginTop: 18, marginBottom: 2 },
+  // Separate texts that overlap, as Android would cut the letters with a tighter line height.
+  line: { fontFamily: fonts.display, fontSize: 86, lineHeight: 102, marginTop: -22 },
   subtitle: { fontFamily: fonts.body, fontSize: 17 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 22 },
   button: { minHeight: 56, paddingHorizontal: 18, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },

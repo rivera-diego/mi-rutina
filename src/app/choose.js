@@ -44,5 +44,5 @@ export default function Choose() {
 
 const styles = StyleSheet.create({
   tile: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 16 },
-  name: { fontFamily: fonts.display, fontSize: 42, lineHeight: 44 },
+  name: { fontFamily: fonts.display, fontSize: 42, lineHeight: 50 },
 });

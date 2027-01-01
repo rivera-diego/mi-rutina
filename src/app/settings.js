@@ -71,7 +71,7 @@ function Backup() {
     if (canceled) return;
     const data = readBackup(await result.text(), exercises);
     Alert.alert('¿Reemplazar tus registros?',
-      `La copia tiene ${amount(data.sessions.length)}. Ahora tienes ${amount(sessions.length)}, que se borrarán junto con tus planes.`, [
+      `La copia tiene ${amount(data.sessions.length)}. Se borrará lo que tienes ahora: ${amount(sessions.length)} y tus planes.`, [
         { text: 'Cancelar', style: 'cancel' },
         { text: 'Reemplazar', style: 'destructive', onPress: () => {
           if (restore(data)) Alert.alert('Copia restaurada', `Recuperaste ${amount(data.sessions.length)}.`);

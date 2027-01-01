@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   segment: { flex: 1, height: 4, borderRadius: 2 },
   current: { height: 10 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 6 },
-  name: { fontFamily: fonts.display, fontSize: 36, lineHeight: 36, marginBottom: 4 },
+  name: { fontFamily: fonts.display, fontSize: 36, lineHeight: 43 },
   image: { width: 100, height: 100, borderRadius: 12, backgroundColor: '#ffffff' },
   link: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
   restLength: { width: 58, textAlign: 'center' },

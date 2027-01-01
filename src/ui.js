@@ -24,6 +24,7 @@ const palettes = {
 };
 
 // The weight is part of the family name. Adding fontWeight would thicken the letters again.
+// `display` needs a lineHeight of at least 1.18 times its size, or Android cuts the tails of g and p.
 export const fonts = {
   body: 'Barlow-Regular',
   medium: 'Barlow-SemiBold',
@@ -231,8 +232,8 @@ const createStyles = colors => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   scroll: { flexGrow: 1 },
   content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28, gap: 14 },
-  title: { color: colors.text, fontFamily: fonts.display, fontSize: 44, lineHeight: 46 },
-  h2: { color: colors.text, fontFamily: fonts.display, fontSize: 28, lineHeight: 30 },
+  title: { color: colors.text, fontFamily: fonts.display, fontSize: 44, lineHeight: 52 },
+  h2: { color: colors.text, fontFamily: fonts.display, fontSize: 28, lineHeight: 33 },
   body: { color: colors.text, fontFamily: fonts.body, fontSize: 16, lineHeight: 23 },
   caption: { color: colors.muted, fontFamily: fonts.body, fontSize: 15, lineHeight: 20 },
   label: { color: colors.text, fontFamily: fonts.medium, fontSize: 16, lineHeight: 21 },
