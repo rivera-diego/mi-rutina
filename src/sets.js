@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
+import { confirm, tick } from './haptics';
 import { formatSet } from './store';
 import { Button, fonts, IconButton, PlateMark, Touch, useUI } from './ui';
 
@@ -13,6 +14,7 @@ function Stepper({ label, value, onChange, step, min, start, placeholder = '0', 
   function change(direction) {
     const number = parse(value);
     if (Number.isNaN(number) || (number === null && direction < 0)) return;
+    tick();
     if (number === null) onChange(String(start));
     else onChange(String(Math.max(min, Math.round((number + direction * step) * 100) / 100)));
   }
@@ -45,6 +47,7 @@ function SetEditor({ index, saved, initial, goal, plate, onSubmit, onDelete, onC
       return;
     }
     if (!onSubmit({ kg, reps: count })) return;
+    confirm();
     Keyboard.dismiss();
   }
 
@@ -122,6 +125,7 @@ export function CardioForm({ sets, goal, plate, onSave }) {
       return;
     }
     if (!onSave([{ minutes: time }], false)) return;
+    confirm();
     Keyboard.dismiss();
   }
 
