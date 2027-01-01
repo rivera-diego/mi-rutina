@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { LineChart } from './charts';
-import { bestSet, exerciseHistory, metricsOf, pointsOf } from './progress';
+import { bestSet, describeSets, exerciseHistory, metricsOf, pointsOf } from './progress';
 import { formatNumber, formatSet, useWorkouts } from './store';
 import { Button, Segments, Stat, useUI } from './ui';
 import { shortDate } from './week';
@@ -17,7 +17,7 @@ const SHOWN = 5;
 // Shows nothing until the exercise has been logged in a finished session.
 export function ExerciseProgress({ id }) {
   const { ui, colors } = useUI();
-  const { sessions } = useWorkouts();
+  const { sessions, lookOf } = useWorkouts();
   const history = exerciseHistory(sessions, id);
   const available = metricsOf(history);
   const [metric, setMetric] = useState(available[0]);
@@ -38,7 +38,7 @@ export function ExerciseProgress({ id }) {
       {available.length > 1 && <Segments options={available.map(key => [key, metrics[key].label])} value={metric} onChange={setMetric} />}
       {selected && <View style={styles.value}>
         <Text style={ui.title}>{amount(selected.value)}</Text>
-        <Text style={ui.caption}>{shortDate(selected.date)}, {selected.name}{selected.record ? ', récord' : ''}</Text>
+        <Text style={ui.caption}>{shortDate(selected.date)}, {lookOf(selected.session.workoutId, selected.session).name}{selected.record ? ', récord' : ''}</Text>
       </View>}
       {points.length > 1
         ? <LineChart points={points} whole={metric !== 'weight'} selected={selected} onSelect={setSelectedId}
@@ -53,7 +53,7 @@ export function ExerciseProgress({ id }) {
         {recent.map(item => (
           <View key={item.id} style={[styles.row, { borderBottomColor: colors.border }]}>
             <Text style={[ui.caption, styles.date]}>{shortDate(item.date)}</Text>
-            <Text style={[ui.body, styles.sets]}>{item.sets.map(formatSet).join(', ')}</Text>
+            <Text style={[ui.body, styles.sets]}>{describeSets(item.sets)}</Text>
             {item.record && <Text style={ui.label}>Récord</Text>}
           </View>
         ))}

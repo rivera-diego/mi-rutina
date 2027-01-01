@@ -1,27 +1,19 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { exercises } from '../../catalog';
 import { Bars, WeeksChart, weekRange } from '../../charts';
-import { plateOf } from '../../plates';
 import { bestSet, exerciseHistory, finishedSessions, goalStreak, setsByMuscle, weeklyHistory } from '../../progress';
 import { formatSet, sessionSummary, useWorkouts } from '../../store';
-import { Button, ExerciseRow, Icon, Page, Segments, Touch, useToday, useUI } from '../../ui';
-import { capitalize, hasWork, shortDate, weekdayName, weekStart } from '../../week';
+import { ExerciseRow, Icon, Page, Segments, Touch, useToday, useUI } from '../../ui';
+import { goalOf, hasWork, monthName, monthStart, shortDate, weekdayName, weekStart } from '../../week';
 
 const views = [['overview', 'Resumen'], ['exercises', 'Ejercicios'], ['sessions', 'Sesiones']];
 
 export default function Progress() {
-  const { id } = useLocalSearchParams();
-  // The tab stays mounted, so a new id starts over with that session open.
-  return <Views key={id} initial={id} />;
-}
-
-function Views({ initial = null }) {
   const { ui } = useUI();
   const { sessions } = useWorkouts();
-  const [view, setView] = useState(initial ? 'sessions' : 'overview');
-  const [expanded, setExpanded] = useState(initial);
+  const [view, setView] = useState('overview');
   const logged = sessions.filter(session => session.finishedAt || hasWork(session)).reverse();
   return (
     <Page tab>
@@ -30,10 +22,7 @@ function Views({ initial = null }) {
         <Segments options={views} value={view} onChange={setView} />
         {view === 'overview' && <Overview />}
         {view === 'exercises' && <Exercises />}
-        {view === 'sessions' && logged.map(session => (
-          <Session key={session.id} session={session} open={expanded === session.id}
-            onToggle={() => setExpanded(expanded === session.id ? null : session.id)} />
-        ))}
+        {view === 'sessions' && <Sessions sessions={logged} />}
       </>}
     </Page>
   );
@@ -41,7 +30,8 @@ function Views({ initial = null }) {
 
 function Overview() {
   const { ui } = useUI();
-  const { sessions, week: { goal } } = useWorkouts();
+  const { sessions, week, lookOf } = useWorkouts();
+  const goal = goalOf(week);
   const today = useToday();
   const current = weekStart(today);
   const weeks = weeklyHistory(sessions, current, 8);
@@ -62,7 +52,7 @@ function Overview() {
       <View style={ui.card}>
         <View>
           <Text style={ui.label}>{weekRange(monday)}</Text>
-          <Text style={ui.body}>{done.map(session => `${session.name} el ${weekdayName(session.date)}`).join(', ') || 'Sin entrenamientos'}</Text>
+          <Text style={ui.body}>{done.map(session => `${lookOf(session.workoutId, session).name} el ${weekdayName(session.date)}`).join(', ') || 'Sin entrenamientos'}</Text>
         </View>
         {done.length > 0 && <>
           <Text style={ui.h2}>Series por músculo</Text>
@@ -94,38 +84,40 @@ function Exercises() {
   );
 }
 
-function Session({ session, open, onToggle }) {
+// By month, from newest to oldest.
+function Sessions({ sessions }) {
   const { colors, ui } = useUI();
-  const entries = Object.entries(session.entries).filter(([, entry]) => entry.sets.length);
-  return (
-    <View style={styles.session}>
-      <View style={[styles.plate, { backgroundColor: plateOf(session.workoutId).bg }]} />
-      <View style={styles.content}>
-        <Touch accessibilityState={{ expanded: open }} onPress={onToggle} style={ui.between}>
-          <View style={ui.rowText}>
-            <Text style={ui.caption}>{capitalize(weekdayName(session.date))} {shortDate(session.date)}{session.finishedAt ? '' : ', en curso'}</Text>
-            <Text style={ui.h2}>{session.name}</Text>
-            <Text style={ui.body}>{sessionSummary(session)}</Text>
-          </View>
-          <Icon name={open ? 'chevron-up' : 'chevron-down'} color={colors.muted} />
-        </Touch>
-        {open && entries.map(([id, entry]) => (
-          <View key={id}>
-            <Text style={ui.label}>{exercises[id].name}</Text>
-            <Text style={ui.body}>{entry.sets.map(formatSet).join(', ')}</Text>
-          </View>
-        ))}
-        {open && <Button title={session.finishedAt ? 'Ver resumen' : 'Continuar sesión'}
-          onPress={() => router.push({ pathname: '/session', params: { id: session.id } })} />}
-      </View>
+  const { lookOf } = useWorkouts();
+  const months = [...new Set(sessions.map(session => monthStart(session.date)))];
+  return months.map(month => (
+    <View key={month}>
+      <Text style={ui.h2}>{monthName(month)}</Text>
+      {sessions.filter(session => monthStart(session.date) === month).map(session => {
+        const { name, plate } = lookOf(session.workoutId, session);
+        return (
+          <Touch key={session.id} style={ui.row}
+            accessibilityLabel={`${name}, ${weekdayName(session.date)} ${shortDate(session.date)}, ${session.finishedAt ? sessionSummary(session) : 'en curso'}`}
+            onPress={() => router.push({ pathname: '/session', params: { id: session.id, view: 'detail' } })}>
+            <View style={styles.date}>
+              <Text style={ui.h2}>{Number(session.date.slice(-2))}</Text>
+              <Text style={ui.caption}>{weekdayName(session.date).slice(0, 3)}</Text>
+            </View>
+            <View style={[styles.plate, { backgroundColor: plate.bg }]} />
+            <View style={ui.rowText}>
+              <Text style={ui.label}>{name}</Text>
+              <Text style={ui.caption}>{session.finishedAt ? sessionSummary(session) : 'En curso'}</Text>
+            </View>
+            <Icon name="chevron-forward" color={colors.muted} size={18} />
+          </Touch>
+        );
+      })}
     </View>
-  );
+  ));
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  session: { flexDirection: 'row', gap: 16 },
-  plate: { width: 12, borderRadius: 4 },
-  content: { flex: 1, gap: 12, paddingVertical: 8 },
+  date: { width: 36, alignItems: 'center' },
+  plate: { width: 10, alignSelf: 'stretch', borderRadius: 4 },
 });

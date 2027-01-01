@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
-import { workouts } from './catalog';
-import { plateOf } from './plates';
 import { ticksOf } from './progress';
-import { formatNumber } from './store';
+import { formatNumber, useWorkouts } from './store';
 import { fonts, Touch, useUI } from './ui';
 import { addDays, daysBetween, shortDate } from './week';
 
@@ -20,6 +18,7 @@ function useWidth() {
 // One value per session, placed by date. Drag over it to read each point.
 export function LineChart({ points, whole, selected, onSelect, label }) {
   const { colors } = useUI();
+  const { lookOf } = useWorkouts();
   const [width, onLayout] = useWidth();
   const ticks = ticksOf(points.map(point => point.value), whole);
   const [low, high] = [ticks[0], ticks.at(-1)];
@@ -46,7 +45,7 @@ export function LineChart({ points, whole, selected, onSelect, label }) {
           {points.length <= 24 && points.map(point => (
             <Circle key={point.id} cx={x(point.date)} cy={y(point.value)} r={5} fill={colors.text} stroke={colors.bg} strokeWidth={2} />
           ))}
-          <Circle cx={x(selected.date)} cy={y(selected.value)} r={9} fill={plateOf(selected.workoutId).bg} stroke={colors.bg} strokeWidth={2} />
+          <Circle cx={x(selected.date)} cy={y(selected.value)} r={9} fill={lookOf(selected.session.workoutId, selected.session).plate.bg} stroke={colors.bg} strokeWidth={2} />
         </Svg>
         {ticks.map(tick => (
           <Text key={tick} maxFontSizeMultiplier={1.1} style={[styles.axis, styles.tick, { top: y(tick) - 9, color: colors.muted }]}>{formatNumber(tick)}</Text>
@@ -63,13 +62,14 @@ export function LineChart({ points, whole, selected, onSelect, label }) {
 // Each week is a pile with one plate per workout. `selected` is the Monday of a week.
 export function WeeksChart({ weeks, goal, selected, onSelect }) {
   const { colors, ui } = useUI();
+  const { routines, lookOf } = useWorkouts();
   const [width, onLayout] = useWidth();
   const most = Math.max(goal, ...weeks.map(week => week.done.length));
   const size = Math.min(WEEKS.plate, WEEKS.height / most - WEEKS.gap);
   const goalTop = WEEKS.height - goal * (size + WEEKS.gap);
-  // In the order of the catalog, so that the legend does not change from week to week.
-  const position = id => workouts.findIndex(workout => workout.id === id);
-  const names = [...new Map(weeks.flatMap(week => week.done).map(session => [session.workoutId, session.name]))]
+  // In the order of the routines, so that the legend does not change from week to week.
+  const position = id => routines.findIndex(routine => routine.id === id);
+  const legend = [...new Map(weeks.flatMap(week => week.done).map(session => [session.workoutId, lookOf(session.workoutId, session)]))]
     .sort(([a], [b]) => position(a) - position(b));
 
   return (
@@ -81,7 +81,7 @@ export function WeeksChart({ weeks, goal, selected, onSelect }) {
               accessibilityLabel={`Semana del ${shortDate(monday)}, ${done.length} de ${goal} entrenamientos`} style={styles.column}>
               <View style={[styles.pile, { height: WEEKS.height }, monday === selected && { backgroundColor: colors.raised }]}>
                 {done.map(session => (
-                  <View key={session.id} style={[styles.plate, { height: size, backgroundColor: plateOf(session.workoutId).bg }]} />
+                  <View key={session.id} style={[styles.plate, { height: size, backgroundColor: lookOf(session.workoutId, session).plate.bg }]} />
                 ))}
               </View>
               <View style={[styles.base, { backgroundColor: colors.border }]} />
@@ -100,9 +100,9 @@ export function WeeksChart({ weeks, goal, selected, onSelect }) {
         </View>}
       </View>
       <View style={styles.legend}>
-        {names.map(([id, name]) => (
+        {legend.map(([id, { name, plate }]) => (
           <View key={id} style={styles.key}>
-            <View style={[styles.swatch, { backgroundColor: plateOf(id).bg }]} />
+            <View style={[styles.swatch, { backgroundColor: plate.bg }]} />
             <Text style={ui.caption}>{name}</Text>
           </View>
         ))}

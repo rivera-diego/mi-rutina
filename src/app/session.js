@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { exerciseMedia, exercises } from '../catalog';
 import { ExerciseTechnique } from '../exercise-technique';
-import { plateOf } from '../plates';
+import { nextExercise } from '../progress';
 import { CardioForm, SetTable } from '../sets';
 import { completedExercises, isExerciseDone, previousRecord, useWorkouts } from '../store';
 import { SessionSummary } from '../session-summary';
@@ -38,24 +38,23 @@ function Rest({ until, onChange }) {
 
 export default function Session() {
   const { ui } = useUI();
-  const { id } = useLocalSearchParams();
-  const { sessions, update, confirmFinish } = useWorkouts();
+  const { id, view } = useLocalSearchParams();
+  const { sessions, update, confirmFinish, lookOf } = useWorkouts();
   const session = sessions.find(item => item.id === id);
-  const plate = plateOf(session?.workoutId);
 
   if (!session) return <Page><Back onPress={goHome} /><Text style={ui.title}>Este entrenamiento ya no existe</Text></Page>;
-  if (session.finishedAt) return <SessionSummary session={session} plate={plate} />;
+  if (session.finishedAt) return <SessionSummary session={session} detail={view === 'detail'} />;
 
   const { items, entries } = session;
+  const { name, plate } = lookOf(session.workoutId, session);
   const index = items[session.index] ? session.index : 0;
   const isDone = ([exercise, target]) => isExerciseDone(entries[exercise], target);
   const done = isDone(items[index]);
-  // The next one still to do, going back to any that were skipped.
-  const next = items.map((_, i) => (index + 1 + i) % items.length).find(i => i !== index && !isDone(items[i]));
+  const next = nextExercise(items.map(isDone), index);
   const variant = done ? 'primary' : 'quiet';
 
   return (
-    <Exercise key={items[index][0]} session={session} item={items[index]} position={index} plate={plate} footer={<View style={ui.footer}>
+    <Exercise key={items[index][0]} session={session} name={name} item={items[index]} position={index} plate={plate} footer={<View style={ui.footer}>
       {session.restUntil && <Rest until={session.restUntil} onChange={restUntil => update(id, { restUntil })} />}
       <View style={styles.actions}>
         <View style={styles.fill}>
@@ -64,14 +63,14 @@ export default function Session() {
         <View style={styles.main}>
           {next === undefined
             ? <Button title="Terminar sesión" variant={variant} plate={plate} onPress={() => confirmFinish(id)} />
-            : <Button title="Siguiente" icon="arrow-forward" variant={variant} plate={plate} onPress={() => update(id, { index: next })} />}
+            : <Button title="Siguiente" detail={exercises[items[next][0]].name} icon="arrow-forward" variant={variant} plate={plate} onPress={() => update(id, { index: next })} />}
         </View>
       </View>
     </View>} />
   );
 }
 
-function Exercise({ session, item: [exerciseId, target, goal], position, plate, footer }) {
+function Exercise({ session, name, item: [exerciseId, target, goal], position, plate, footer }) {
   const { ui } = useUI();
   const { sessions, saveEntry, restFor, setRest } = useWorkouts();
   const [technique, setTechnique] = useState(false);
@@ -92,7 +91,7 @@ function Exercise({ session, item: [exerciseId, target, goal], position, plate, 
   const header = (
     <View style={[styles.header, { backgroundColor: plate.bg }]}>
       <View style={ui.between}>
-        <Back label={session.name} color={plate.ink} onPress={() => router.back()} />
+        <Back label={name} color={plate.ink} onPress={() => router.back()} />
         <Text style={[ui.label, text]}>{position + 1} de {items.length}</Text>
       </View>
       <View accessible accessibilityRole="progressbar" accessibilityLabel={`${completed} de ${items.length} ejercicios terminados`}
@@ -149,7 +148,7 @@ const styles = StyleSheet.create({
   restLength: { width: 58, textAlign: 'center' },
   actions: { flexDirection: 'row', gap: 10 },
   fill: { flex: 1 },
-  main: { flex: 1.5 },
+  main: { flex: 2 },
   rest: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   clock: { fontVariant: ['tabular-nums'] },
 });

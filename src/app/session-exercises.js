@@ -1,18 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 import { exercises } from '../catalog';
-import { plateOf } from '../plates';
 import { completedExercises, isExerciseDone, useWorkouts } from '../store';
 import { Back, Button, ExerciseRow, Page, useUI } from '../ui';
 
 export default function SessionExercises() {
   const { ui } = useUI();
   const { id } = useLocalSearchParams();
-  const { sessions, update, confirmFinish } = useWorkouts();
+  const { sessions, update, confirmFinish, lookOf } = useWorkouts();
   const session = sessions.find(item => item.id === id);
   if (!session || session.finishedAt) return null;
   const { items, entries } = session;
-  const plate = plateOf(session.workoutId);
+  const { name, plate } = lookOf(session.workoutId, session);
 
   return (
     <Page footer={<View style={ui.footer}>
@@ -20,7 +19,7 @@ export default function SessionExercises() {
     </View>}>
       <Back onPress={() => router.back()} />
       <View>
-        <Text style={ui.title}>{session.name}</Text>
+        <Text style={ui.title}>{name}</Text>
         <Text style={ui.body}>{completedExercises(items, entries)} de {items.length} ejercicios terminados</Text>
       </View>
       <View>{items.map(([exercise, target, reps], index) => (
