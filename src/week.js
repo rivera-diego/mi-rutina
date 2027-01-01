@@ -20,6 +20,10 @@ export function addDays(key, amount) {
   return dateKey(date);
 }
 
+export function daysBetween(from, to) {
+  return Math.round((parseDate(to) - parseDate(from)) / 86400000);
+}
+
 const weekdayIndex = key => (parseDate(key).getDay() + 6) % 7;
 
 export function weekStart(key) {
@@ -34,6 +38,8 @@ export function weekdayName(key) {
   return WEEKDAYS[weekdayIndex(key)];
 }
 
+export const capitalize = text => text[0].toUpperCase() + text.slice(1);
+
 export function shortDate(key) {
   const [, month, day] = key.split('-').map(Number);
   return `${day} ${MONTHS[month - 1]}`;
@@ -43,7 +49,8 @@ export function hasWork(session) {
   return Object.values(session.entries).some(entry => entry.sets.length || entry.done);
 }
 
-const counts = session => Boolean(session.finishedAt) && hasWork(session);
+// Whether it counts toward the weekly goal and the progress.
+export const counts = session => Boolean(session.finishedAt) && hasWork(session);
 
 // Each day lists its finished sessions and its plan, if that plan is still to be done.
 export function weekStatus(monday, sessions, planned, today) {

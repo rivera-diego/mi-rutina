@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import Storage from 'expo-sqlite/kv-store';
 import { workouts } from './catalog';
+import { volumeOf } from './progress';
 import { syncRest } from './rest';
 import { copyPreviousWeek, dateKey, hasWork, migrateSessions, settlePlan, swapPlans, withPlan } from './week';
 
@@ -25,20 +26,25 @@ export function formatDate(date) {
   return date.split('-').reverse().join('/');
 }
 
+export function formatNumber(value) {
+  return value.toLocaleString('es-PE');
+}
+
+// Joined with no-break spaces, so that a set is never split between two lines.
 export function formatSet(set) {
-  if (set.minutes != null) return `${set.minutes} min`;
-  return set.kg == null ? `${set.reps} reps` : `${set.kg} kg × ${set.reps}`;
+  if (set.minutes != null) return `${set.minutes}\u00a0min`;
+  return set.kg == null ? `${set.reps}\u00a0reps` : `${set.kg}\u00a0kg\u00a0×\u00a0${set.reps}`;
 }
 
 // Sets, total weight moved and minutes of cardio, leaving out what was not logged.
 export function sessionSummary(session) {
   const sets = Object.values(session.entries).flatMap(entry => entry.sets);
   const lifts = sets.filter(set => set.minutes == null).length;
-  const weight = Math.round(sets.reduce((total, set) => total + (set.kg ?? 0) * (set.reps ?? 0), 0));
+  const weight = volumeOf(sets);
   const minutes = sets.reduce((total, set) => total + (set.minutes ?? 0), 0);
   return [
     lifts && `${lifts} ${lifts === 1 ? 'serie' : 'series'}`,
-    weight && `${weight.toLocaleString('es-PE')} kg en total`,
+    weight && `${formatNumber(weight)} kg en total`,
     minutes && `${minutes} min de cardio`,
   ].filter(Boolean).join(', ') || 'Sin series registradas';
 }
@@ -167,7 +173,7 @@ export function WorkoutProvider({ children }) {
   function confirmFinish(id, onFinish) {
     const { items, entries } = sessions.read().find(session => session.id === id);
     const completed = completedExercises(items, entries);
-    const save = () => { if (finish(id)) onFinish(); };
+    const save = () => { if (finish(id)) onFinish?.(); };
     if (completed === items.length) {
       save();
       return;

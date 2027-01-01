@@ -8,6 +8,7 @@ export const exercises = {
   "bench": {
     "name": "Press de banca plano con barra",
     "group": "Pecho · tríceps",
+    "muscle": "Pecho",
     "equipment": "Barra y banca plana",
     "steps": [
       "Acuéstate con pies firmes y escápulas estables en la banca.",
@@ -20,6 +21,7 @@ export const exercises = {
   "pulldown": {
     "name": "Jalón al pecho en polea alta",
     "group": "Espalda · dorsales",
+    "muscle": "Espalda",
     "equipment": "Polea alta sentado",
     "steps": [
       "Ajusta los soportes de muslos y toma un agarre pronado cómodo.",
@@ -32,6 +34,7 @@ export const exercises = {
   "isorow": {
     "name": "Remo ISO-lateral con soporte de pecho",
     "group": "Espalda · romboides · dorsales",
+    "muscle": "Espalda",
     "equipment": "Remo ISO-lateral con discos",
     "steps": [
       "Ajusta el asiento y apoya el pecho contra el soporte acolchado.",
@@ -45,6 +48,7 @@ export const exercises = {
   "shoulder": {
     "name": "Press de hombros en máquina",
     "group": "Hombros · tríceps",
+    "muscle": "Hombros",
     "equipment": "Press de hombros sentado",
     "steps": [
       "Ajusta el asiento para que las agarraderas empiecen cerca de la altura de las orejas.",
@@ -57,6 +61,7 @@ export const exercises = {
   "pec": {
     "name": "Contractora de pecho (Pec Deck)",
     "group": "Pecho",
+    "muscle": "Pecho",
     "equipment": "Pec Deck / Butterfly",
     "steps": [
       "Ajusta el asiento y los brazos de la máquina a una posición cómoda.",
@@ -69,6 +74,7 @@ export const exercises = {
   "biceps": {
     "name": "Curl de bíceps en máquina",
     "group": "Bíceps",
+    "muscle": "Bíceps",
     "equipment": "Máquina de bíceps sentado",
     "steps": [
       "Ajusta el asiento; apoya la parte superior de los brazos donde corresponde.",
@@ -81,6 +87,7 @@ export const exercises = {
   "dip": {
     "name": "Fondos sentados (Dip Machine)",
     "group": "Tríceps · pecho",
+    "muscle": "Tríceps",
     "equipment": "Máquina de fondos sentado",
     "steps": [
       "Siéntate con espalda estable y ajusta el asiento si es posible.",
@@ -92,6 +99,7 @@ export const exercises = {
   "legpress": {
     "name": "Prensa inclinada",
     "group": "Cuádriceps · glúteos",
+    "muscle": "Cuádriceps",
     "equipment": "Prensa a 45°",
     "steps": [
       "Coloca los pies al ancho aproximado de hombros, con toda la planta apoyada.",
@@ -103,6 +111,7 @@ export const exercises = {
   "seatedcurl": {
     "name": "Curl femoral sentado",
     "group": "Isquiotibiales",
+    "muscle": "Isquiotibiales",
     "equipment": "Máquina de femoral sentado",
     "steps": [
       "Ajusta respaldo, apoyo de muslos y almohadilla de tobillos a tu altura.",
@@ -115,6 +124,7 @@ export const exercises = {
   "extension": {
     "name": "Extensión de cuádriceps",
     "group": "Cuádriceps",
+    "muscle": "Cuádriceps",
     "equipment": "Máquina de extensiones",
     "steps": [
       "Siéntate con la rodilla alineada con el eje de giro de la máquina.",
@@ -127,6 +137,7 @@ export const exercises = {
   "glutes": {
     "name": "Abducción de cadera en máquina",
     "group": "Glúteo medio · abductores",
+    "muscle": "Glúteos",
     "equipment": "Máquina de apertura para glúteos",
     "steps": [
       "Ajusta asiento y almohadillas al diseño de la máquina.",
@@ -138,6 +149,7 @@ export const exercises = {
   "calves": {
     "name": "Elevaciones de talones en prensa",
     "group": "Pantorrillas",
+    "muscle": "Pantorrillas",
     "equipment": "Prensa apta para pantorrillas",
     "steps": [
       "Comprueba con un instructor que tu prensa permite esta variante con seguros y apoyo seguro.",
@@ -150,6 +162,7 @@ export const exercises = {
   "abs": {
     "name": "Abdominales en banca declinada",
     "group": "Abdominales",
+    "muscle": "Abdominales",
     "equipment": "Banca declinada con pies sujetos",
     "steps": [
       "Coloca los pies en los apoyos y ajusta una inclinación suave.",
@@ -162,6 +175,7 @@ export const exercises = {
   "incline": {
     "name": "Press inclinado con mancuernas",
     "group": "Pecho superior · tríceps",
+    "muscle": "Pecho",
     "equipment": "Banca inclinada + mancuernas",
     "steps": [
       "Ajusta la banca a una inclinación moderada (aprox. 15–30°).",
@@ -173,6 +187,7 @@ export const exercises = {
   "seatedpress": {
     "name": "Press de pecho sentado en máquina",
     "group": "Pecho · tríceps",
+    "muscle": "Pecho",
     "equipment": "Máquina de press de pecho",
     "steps": [
       "Ajusta el asiento para que las empuñaduras queden a la altura media del pecho.",
@@ -183,6 +198,7 @@ export const exercises = {
   "reversepec": {
     "name": "Aperturas inversas en Pec Deck",
     "group": "Deltoides posterior",
+    "muscle": "Hombros",
     "equipment": "Pec Deck con ajuste inverso",
     "steps": [
       "Siéntate mirando hacia la máquina, con el pecho en el apoyo y los agarres a la altura de los hombros.",
@@ -193,6 +209,7 @@ export const exercises = {
   "highrow": {
     "name": "Remo alto en máquina",
     "group": "Espalda alta · dorsales",
+    "muscle": "Espalda",
     "equipment": "Máquina de remo alto",
     "steps": [
       "Ajusta el asiento y toma las empuñaduras superiores de la máquina.",
@@ -204,6 +221,7 @@ export const exercises = {
   "lateral": {
     "name": "Elevaciones laterales en polea",
     "group": "Deltoides lateral",
+    "muscle": "Hombros",
     "equipment": "Polea funcional ajustable",
     "steps": [
       "Coloca la polea en la posición más baja y trabaja un brazo a la vez.",
@@ -216,6 +234,7 @@ export const exercises = {
   "lyingcurl": {
     "name": "Curl femoral recostado",
     "group": "Isquiotibiales",
+    "muscle": "Isquiotibiales",
     "equipment": "Máquina de femoral tumbado",
     "steps": [
       "Acuéstate boca abajo sobre la máquina y ajusta la almohadilla cerca de los tobillos.",
@@ -228,6 +247,7 @@ export const exercises = {
   "adductor": {
     "name": "Aductores sentado (cerrar piernas)",
     "group": "Aductores",
+    "muscle": "Aductores",
     "equipment": "Máquina convencional de aductores",
     "steps": [
       "Siéntate y ajusta una apertura cómoda y los seguros de la máquina.",
