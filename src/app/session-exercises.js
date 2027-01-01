@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { exercises } from '../catalog';
 import { plateOf } from '../plates';
 import { completedExercises, isExerciseDone, useWorkouts } from '../store';
-import { Back, Button, ExerciseRow, goHome, Page, useUI } from '../ui';
+import { Back, Button, ExerciseRow, Page, useUI } from '../ui';
 
 export default function SessionExercises() {
   const { ui } = useUI();
@@ -16,7 +16,7 @@ export default function SessionExercises() {
 
   return (
     <Page footer={<View style={ui.footer}>
-      <Button title="Terminar sesión" variant="primary" plate={plate} onPress={() => confirmFinish(id, goHome)} />
+      <Button title="Terminar sesión" variant="primary" plate={plate} onPress={() => confirmFinish(id, () => router.back())} />
     </View>}>
       <Back onPress={() => router.back()} />
       <View>

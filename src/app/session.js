@@ -8,6 +8,7 @@ import { ExerciseTechnique } from '../exercise-technique';
 import { plateOf } from '../plates';
 import { CardioForm, SetTable } from '../sets';
 import { completedExercises, isExerciseDone, previousRecord, useWorkouts } from '../store';
+import { SessionSummary } from '../session-summary';
 import { Back, Button, fonts, goHome, Icon, IconButton, Page, Touch, useUI } from '../ui';
 
 const clock = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -42,9 +43,8 @@ export default function Session() {
   const session = sessions.find(item => item.id === id);
   const plate = plateOf(session?.workoutId);
 
-  if (!session || session.finishedAt) {
-    return <Page tint={plate}><Back onPress={goHome} /><Text style={ui.title}>Entrenamiento guardado</Text></Page>;
-  }
+  if (!session) return <Page><Back onPress={goHome} /><Text style={ui.title}>Este entrenamiento ya no existe</Text></Page>;
+  if (session.finishedAt) return <SessionSummary session={session} plate={plate} />;
 
   const { items, entries } = session;
   const index = items[session.index] ? session.index : 0;
@@ -63,7 +63,7 @@ export default function Session() {
         </View>
         <View style={styles.main}>
           {next === undefined
-            ? <Button title="Terminar sesión" variant={variant} plate={plate} onPress={() => confirmFinish(id, goHome)} />
+            ? <Button title="Terminar sesión" variant={variant} plate={plate} onPress={() => confirmFinish(id)} />
             : <Button title="Siguiente" icon="arrow-forward" variant={variant} plate={plate} onPress={() => update(id, { index: next })} />}
         </View>
       </View>
