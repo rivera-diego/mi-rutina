@@ -238,10 +238,9 @@ export const exercises = {
   }
 };
 
-export const days = [
+export const workouts = [
   {
-    "id": "lun",
-    "label": "Lunes",
+    "id": "superior-a",
     "name": "Superior A",
     "subtitle": "Pecho · espalda · brazos",
     "type": "upper",
@@ -288,8 +287,7 @@ export const days = [
     ]
   },
   {
-    "id": "mie",
-    "label": "Miércoles",
+    "id": "inferior-a",
     "name": "Inferior A",
     "subtitle": "Cuádriceps · femorales",
     "type": "lower",
@@ -329,8 +327,7 @@ export const days = [
     ]
   },
   {
-    "id": "vie",
-    "label": "Viernes",
+    "id": "superior-b",
     "name": "Superior B",
     "subtitle": "Espalda · pecho · hombros",
     "type": "upper",
@@ -377,8 +374,7 @@ export const days = [
     ]
   },
   {
-    "id": "sab",
-    "label": "Sábado",
+    "id": "inferior-b",
     "name": "Inferior B",
     "subtitle": "Piernas · glúteos · abdomen",
     "type": "lower",

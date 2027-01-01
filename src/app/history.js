@@ -1,16 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { days, exercises } from '../catalog';
+import { exercises } from '../catalog';
 import { completedExercises, formatDate, formatSet, useWorkouts } from '../store';
 import { Back, Button, Icon, Page, useUI } from '../ui';
+import { hasWork } from '../week';
 
 export default function History() {
   const { colors, ui } = useUI();
   const { id } = useLocalSearchParams();
   const [expanded, setExpanded] = useState(id ?? null);
   const { sessions } = useWorkouts();
-  const history = [...sessions].reverse();
+  const history = sessions.filter(session => session.finishedAt || hasWork(session)).reverse();
   return (
     <Page>
       <Back onPress={() => router.replace('/')} />
@@ -18,7 +19,6 @@ export default function History() {
       <Text style={ui.caption}>Las series se guardan en este dispositivo cada vez que pulsas Guardar serie.</Text>
       {!history.length && <Text style={ui.caption}>Aquí podrás consultar tus series y sesiones en curso.</Text>}
       {history.map(session => {
-        const day = days.find(item => item.id === session.day);
         const entries = Object.entries(session.entries).filter(([, entry]) => entry.sets.length);
         const open = expanded === session.id;
         return (
@@ -27,9 +27,9 @@ export default function History() {
               onPress={() => setExpanded(open ? null : session.id)}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={ui.rowText}>
-                <Text style={ui.h2}>{day.name}</Text>
+                <Text style={ui.h2}>{session.name}</Text>
                 <Text style={ui.caption}>{formatDate(session.date)} · {session.finishedAt ? 'Finalizada' : 'En curso'}</Text>
-                <Text style={ui.caption}>{completedExercises(day, session)} de {day.items.length} ejercicios terminados</Text>
+                <Text style={ui.caption}>{completedExercises(session.items, session.entries)} de {session.items.length} ejercicios terminados</Text>
               </View>
               <Icon name={open ? 'chevron-up' : 'chevron-down'} color={colors.accent} />
             </Pressable>

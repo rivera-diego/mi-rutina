@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { days, exercises } from '../catalog';
+import { exercises } from '../catalog';
 import { ExerciseTechnique } from '../exercise-technique';
 import { completedExercises, formatDate, formatSet, isExerciseDone, previousRecord, useWorkouts } from '../store';
 import { Back, Button, Icon, Page, useUI } from '../ui';
@@ -30,22 +30,22 @@ function Rest({ until, onStop }) {
 export default function Session() {
   const { colors, ui } = useUI();
   const { id, index } = useLocalSearchParams();
-  const { sessions, update, saveEntry } = useWorkouts();
+  const { sessions, update, saveEntry, finish: finishSession } = useWorkouts();
   const session = sessions.find(item => item.id === id);
-  const day = days.find(item => item.id === session?.day);
   const [visibleIndex, setVisibleIndex] = useState(() => Number(index ?? session?.index ?? 0));
   const scroll = useRef(null);
   const formTop = useRef(0);
-  const safeIndex = day?.items[visibleIndex] ? visibleIndex : 0;
+  const safeIndex = session?.items[visibleIndex] ? visibleIndex : 0;
 
-  if (!session || !day || session.finishedAt) {
+  if (!session || session.finishedAt) {
     return <Page><Back onPress={() => router.replace('/')} /><Text style={ui.body}>La sesión ya está cerrada.</Text></Page>;
   }
 
-  const [exerciseId, target, reps] = day.items[safeIndex];
+  const { items } = session;
+  const [exerciseId, target, reps] = items[safeIndex];
   const exercise = exercises[exerciseId];
   const entry = session.entries[exerciseId] ?? { sets: [] };
-  const completed = completedExercises(day, session);
+  const completed = completedExercises(items, session.entries);
   const done = isExerciseDone(entry, target);
 
   function move(to) {
@@ -54,10 +54,10 @@ export default function Session() {
 
   function finish() {
     const save = () => {
-      if (update(id, { finishedAt: new Date().toISOString(), restUntil: null })) router.replace({ pathname: '/history', params: { id } });
+      if (finishSession(id)) router.replace({ pathname: '/history', params: { id } });
     };
-    if (completed < day.items.length) {
-      Alert.alert('¿Terminar sesión?', `Completaste ${completed} de ${day.items.length} ejercicios.`, [
+    if (completed < items.length) {
+      Alert.alert('¿Terminar sesión?', `Completaste ${completed} de ${items.length} ejercicios.`, [
         { text: 'Continuar', style: 'cancel' }, { text: 'Terminar', onPress: save },
       ]);
     } else save();
@@ -69,24 +69,24 @@ export default function Session() {
       <View style={styles.actions}>
         {safeIndex > 0 && <Button title="Anterior" icon="chevron-back" onPress={() => move(safeIndex - 1)} />}
         <View style={styles.fill}>
-          {safeIndex < day.items.length - 1
+          {safeIndex < items.length - 1
             ? <Button title="Siguiente ejercicio" icon="arrow-forward" variant={done ? 'primary' : 'quiet'} onPress={() => move(safeIndex + 1)} />
             : <Button title="Terminar sesión" icon="checkmark" onPress={finish} />}
         </View>
       </View>
     </View>}>
       <View style={styles.top}>
-        <Back label={day.name} onPress={() => {
+        <Back label={session.name} onPress={() => {
           if (visibleIndex !== session.index) update(id, { index: safeIndex });
           router.back();
         }} />
-        <Text style={ui.accent}>{safeIndex + 1} de {day.items.length}</Text>
+        <Text style={ui.accent}>{safeIndex + 1} de {items.length}</Text>
       </View>
-      <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: day.items.length, now: completed }}
+      <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: items.length, now: completed }}
         style={[styles.track, { backgroundColor: colors.raised }]}>
-        <View style={[styles.progress, { backgroundColor: colors.accent, width: `${completed / day.items.length * 100}%` }]} />
+        <View style={[styles.progress, { backgroundColor: colors.accent, width: `${completed / items.length * 100}%` }]} />
       </View>
-      <Text style={ui.caption}>{completed} de {day.items.length} ejercicios terminados · faltan {day.items.length - completed}</Text>
+      <Text style={ui.caption}>{completed} de {items.length} ejercicios terminados · faltan {items.length - completed}</Text>
       <Text style={ui.title}>{exercise.name}</Text>
       <Text style={ui.accent}>{exercise.duration ? `Objetivo: ${exercise.duration}` : `Objetivo: ${target} series × ${reps} repeticiones`}</Text>
       {exercise.equipment && <Text style={ui.caption}>{exercise.equipment}</Text>}

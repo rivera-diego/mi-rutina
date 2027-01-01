@@ -1,84 +1,104 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { days, exercises } from '../catalog';
-import { completedExercises, dateKey, isExerciseDone, useWorkouts } from '../store';
-import { Button, ExerciseRow, Icon, Page, useUI } from '../ui';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { exercises, workouts } from '../catalog';
+import { completedExercises, formatDate, isExerciseDone, useWorkouts } from '../store';
+import { Button, ExerciseRow, Icon, IconButton, Page, useToday, useUI, WeekStrip } from '../ui';
+import { hasWork, suggest, weekdayName, weekStart, weekStatus } from '../week';
 
-const weekdays = { 1: 'lun', 3: 'mie', 5: 'vie', 6: 'sab' };
+function describe({ reason, date }) {
+  if (reason === 'today') return 'Planeado para hoy';
+  if (reason === 'pending') return `Pendiente del ${weekdayName(date)}`;
+  if (reason === 'upcoming') return `Próximo: ${weekdayName(date)}`;
+  return 'Te toca';
+}
 
 export default function Home() {
   const { colors, ui } = useUI();
-  const styles = homeStyles(colors);
-  const { sessions, start, update } = useWorkouts();
-  const resume = sessions.findLast(session => !session.finishedAt);
-  const [selected, setSelected] = useState(resume?.day ?? weekdays[new Date().getDay()] ?? 'lun');
-  const day = days.find(item => item.id === selected);
-  const draft = sessions.findLast(session => session.day === day.id && !session.finishedAt);
-  const today = dateKey();
-  const displayedSession = draft ?? sessions.findLast(session => session.day === day.id && session.date === today);
-  const completed = completedExercises(day, displayedSession);
+  const { sessions, week, failed, start } = useWorkouts();
+  const today = useToday();
+  const { days, count } = weekStatus(weekStart(today), sessions, week.planned, today);
+  const open = sessions.findLast(session => !session.finishedAt && session.date === today);
+  const stale = sessions.findLast(session => !session.finishedAt && session.date < today && hasWork(session));
+  const suggestion = suggest(workouts, sessions, week, today);
+  const workout = open ?? workouts.find(item => item.id === suggestion.workoutId);
 
-  function openWorkout(index) {
-    const id = start(day.id);
-    if (!id) return;
-    if (index !== undefined && !update(id, { index })) return;
-    router.push({ pathname: '/session', params: { id } });
+  function show(id, index) {
+    router.push({ pathname: '/session', params: index === undefined ? { id } : { id, index } });
   }
 
   return (
-    <Page footer={<View style={ui.footer}>
-      <Button title={draft ? 'Continuar entrenamiento' : 'Iniciar entrenamiento'}
-        icon={draft ? 'play' : 'arrow-forward'} variant="primary" onPress={() => openWorkout()} />
+    <Page footer={<View style={[ui.footer, styles.actions]}>
+      <View style={styles.fill}><Button title="Elegir otro" onPress={() => router.push('/choose')} /></View>
+      {workout && <View style={styles.main}>
+        <Button title={open ? 'Continuar' : suggestion.reason === 'upcoming' ? 'Hacerlo hoy' : 'Empezar'}
+          icon={open ? 'play' : 'arrow-forward'} variant="primary"
+          onPress={() => open ? show(open.id) : start(workout, show)} />
+      </View>}
     </View>}>
       <View style={styles.header}>
-        <View style={styles.logo}><Icon name="barbell" color={colors.ink} size={25} /></View>
-        <Text style={styles.brand}>Mi Rutina</Text>
-        <Pressable accessibilityLabel="Catálogo de ejercicios" accessibilityRole="button" onPress={() => router.push('/catalog')} style={styles.headerButton}>
-          <Icon name="grid-outline" size={22} />
-        </Pressable>
-        <Pressable accessibilityLabel="Historial" accessibilityRole="button" onPress={() => router.push('/history')} style={styles.headerButton}>
-          <Icon name="time-outline" size={24} />
-        </Pressable>
-        <Pressable accessibilityLabel="Apariencia" accessibilityRole="button" onPress={() => router.push('/appearance')} style={styles.headerButton}>
-          <Icon name="contrast-outline" size={22} />
-        </Pressable>
+        <View style={[styles.logo, { backgroundColor: colors.accent }]}><Icon name="barbell" color={colors.ink} size={25} /></View>
+        <Text style={[ui.rowTitle, styles.brand]}>Mi Rutina</Text>
+        <IconButton label="Catálogo de ejercicios" icon="grid-outline" onPress={() => router.push('/catalog')} />
+        <IconButton label="Historial" icon="time-outline" onPress={() => router.push('/history')} />
+        <IconButton label="Apariencia" icon="contrast-outline" onPress={() => router.push('/appearance')} />
       </View>
-      <Text style={ui.title}>Entrenamiento</Text>
-      <View style={styles.days}>
-        {days.map(item => (
-          <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: item.id === selected }}
-            onPress={() => setSelected(item.id)} style={[styles.day, item.id === selected && styles.selected]}>
-            <Text style={[ui.caption, item.id === selected && ui.accent]}>{item.label}</Text>
-            <Text style={styles.dayName}>{item.name}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <View style={ui.card}>
-        <View style={styles.sectionTop}>
-          <Text style={ui.h2}>{day.name}</Text>
-          <Text style={ui.accent}>{completed} de {day.items.length} terminados</Text>
+      {failed && <View style={[ui.card, { backgroundColor: colors.warning }]}>
+        <Text style={ui.body}>No se pudieron leer tus registros. No se guardará nada para no sobrescribirlos.</Text>
+      </View>}
+      {stale && <StaleSession session={stale} onContinue={() => show(stale.id)} />}
+      <WeekStrip days={days} today={today} count={count} goal={week.goal} onPress={() => router.push('/week')} />
+      {workout ? <>
+        <View style={styles.intro}>
+          <Text style={ui.accent}>{open ? 'En curso' : describe(suggestion)}</Text>
+          <Text style={ui.title}>{workout.name}</Text>
+          <Text style={ui.caption}>{open
+            ? `${completedExercises(open.items, open.entries)} de ${open.items.length} ejercicios terminados`
+            : `${workout.subtitle} · ${workout.items.length} ejercicios`}</Text>
         </View>
-        <Text style={ui.caption}>{day.desc}</Text>
-      </View>
-      {day.items.map(([id, sets, reps], index) => (
-        <ExerciseRow key={id} id={id} name={exercises[id].name}
-          subtitle={exercises[id].duration ?? `${sets} series · ${reps} reps`}
-          done={isExerciseDone(displayedSession?.entries[id], sets)} active={draft?.index === index}
-          onPress={() => openWorkout(index)} />
-      ))}
+        {workout.items.map(([id, sets, reps], index) => (
+          <ExerciseRow key={id} id={id} name={exercises[id].name}
+            subtitle={exercises[id].duration ?? `${sets} series · ${reps} reps`}
+            done={isExerciseDone(open?.entries[id], sets)} active={open?.index === index}
+            onPress={() => open ? show(open.id, index) : router.push({ pathname: '/guide', params: { id } })} />
+        ))}
+      </> : <View style={styles.intro}>
+        <Text style={ui.title}>Meta completada</Text>
+        <Text style={ui.caption}>Terminaste tus entrenamientos de esta semana. Si quieres entrenar más, elige uno.</Text>
+      </View>}
     </Page>
   );
 }
 
-const homeStyles = colors => StyleSheet.create({
+function StaleSession({ session, onContinue }) {
+  const { colors, ui } = useUI();
+  const { finish, remove } = useWorkouts();
+
+  function discard() {
+    Alert.alert('¿Descartar entrenamiento?', `Se borrarán las series de ${session.name} del ${formatDate(session.date)}.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Descartar', style: 'destructive', onPress: () => remove(session.id) },
+    ]);
+  }
+
+  return (
+    <View style={[ui.card, { backgroundColor: colors.warning }]}>
+      <Text style={ui.h2}>Quedó sin terminar</Text>
+      <Text style={ui.body}>{session.name} · {weekdayName(session.date)} {formatDate(session.date)}</Text>
+      <Button title="Terminar con lo registrado" icon="checkmark" variant="primary" onPress={() => finish(session.id)} />
+      <View style={styles.actions}>
+        <View style={styles.fill}><Button title="Continuar" onPress={onContinue} /></View>
+        <View style={styles.fill}><Button title="Descartar" onPress={discard} /></View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  logo: { width: 38, height: 38, borderRadius: 10, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  brand: { color: colors.text, fontSize: 17, fontWeight: '700', flex: 1 },
-  headerButton: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.surface },
-  days: { flexDirection: 'row', gap: 6 },
-  day: { flex: 1, minHeight: 63, justifyContent: 'center', padding: 7, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  selected: { borderColor: colors.accent, backgroundColor: colors.selected },
-  dayName: { color: colors.text, fontWeight: '700', fontSize: 11, marginTop: 4 },
-  sectionTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  logo: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  brand: { fontSize: 17, flex: 1 },
+  intro: { gap: 4, marginTop: 4 },
+  actions: { flexDirection: 'row', gap: 8 },
+  fill: { flex: 1 },
+  main: { flex: 1.5 },
 });

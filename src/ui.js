@@ -1,10 +1,11 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import Storage from 'expo-sqlite/kv-store';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Alert, AppState, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { exerciseMedia } from './catalog';
+import { dateKey, weekdayName } from './week';
 
 const palettes = {
   light: {
@@ -53,6 +54,18 @@ export function useUI() {
   return useContext(ThemeContext);
 }
 
+// Updates when the app comes back to the foreground on another day.
+export function useToday() {
+  const [today, setToday] = useState(() => dateKey());
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active') setToday(dateKey());
+    });
+    return () => listener.remove();
+  }, []);
+  return today;
+}
+
 export function Icon({ name, size = 20, color }) {
   const { colors } = useUI();
   return <Ionicons name={name} size={size} color={color ?? colors.text} />;
@@ -78,6 +91,59 @@ export function Button({ title, onPress, icon, variant = 'quiet', disabled = fal
       style={({ pressed }) => [ui.button, primary && ui.primary, (pressed || disabled) && ui.dim]}>
       {icon && <Icon name={icon} color={primary ? colors.ink : colors.text} />}
       <Text style={[ui.buttonText, primary && ui.primaryText]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+export function IconButton({ label, icon, onPress, disabled = false }) {
+  const { ui } = useUI();
+  return (
+    <Pressable accessibilityLabel={label} accessibilityRole="button" disabled={disabled} onPress={onPress}
+      style={({ pressed }) => [ui.iconButton, (pressed || disabled) && ui.dim]}>
+      <Icon name={icon} size={22} />
+    </Pressable>
+  );
+}
+
+export const dayStates = {
+  done: { icon: 'checkmark-circle', label: 'hecho' },
+  planned: { icon: 'calendar-outline', label: 'planeado' },
+  pending: { icon: 'alert-circle-outline', label: 'pendiente' },
+  empty: { icon: 'remove', label: 'libre' },
+};
+
+export function DayMark({ state, size = 22 }) {
+  const { colors } = useUI();
+  return <Icon name={dayStates[state].icon} size={size} color={state === 'empty' ? colors.muted : colors.accent} />;
+}
+
+export function WeekStrip({ days, today, count, goal, onPress }) {
+  const { colors, ui } = useUI();
+  const progress = `${count} de ${goal} entrenamientos`;
+  const summary = days.map(({ date, state }) => `${weekdayName(date)} ${dayStates[state].label}`).join(', ');
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Esta semana, ${progress}. ${summary}`}
+      accessibilityHint="Abre la semana para planear" onPress={onPress}
+      style={({ pressed }) => [ui.card, pressed && ui.dim]}>
+      <View style={ui.between}>
+        <View style={ui.rowText}>
+          <Text style={ui.h2}>Esta semana</Text>
+          <Text style={ui.caption}>{progress}</Text>
+        </View>
+        <Text style={ui.accent}>Planear</Text>
+        <Icon name="chevron-forward" color={colors.accent} size={17} />
+      </View>
+      <View style={ui.week}>
+        {days.map(({ date, state }) => (
+          <View key={date} style={[ui.weekDay, date === today && ui.today]}>
+            <Text style={date === today ? ui.accent : ui.caption}>
+              {weekdayName(date) === 'miércoles' ? 'X' : weekdayName(date)[0].toUpperCase()}
+            </Text>
+            <DayMark state={state} />
+            <Text style={date === today ? ui.accent : ui.caption}>{Number(date.slice(-2))}</Text>
+          </View>
+        ))}
+      </View>
     </Pressable>
   );
 }
@@ -129,6 +195,11 @@ const createStyles = colors => StyleSheet.create({
   primary: { backgroundColor: colors.accent, borderColor: colors.accent },
   primaryText: { color: colors.ink },
   dim: { opacity: .7 },
+  iconButton: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.surface },
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  week: { flexDirection: 'row', gap: 4 },
+  weekDay: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: 'transparent' },
+  today: { borderColor: colors.accent, backgroundColor: colors.selected },
   back: { minHeight: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8 },
   backText: { color: colors.accent, fontSize: 14, fontWeight: '700' },
   footer: { backgroundColor: colors.bg, borderTopWidth: 1, borderColor: colors.border, paddingHorizontal: 20, paddingVertical: 10, gap: 8 },
