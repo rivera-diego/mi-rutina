@@ -27,7 +27,20 @@ export function formatDate(date) {
 
 export function formatSet(set) {
   if (set.minutes != null) return `${set.minutes} min`;
-  return set.kg == null ? `${set.reps} reps` : `${set.kg} kg × ${set.reps} reps`;
+  return set.kg == null ? `${set.reps} reps` : `${set.kg} kg × ${set.reps}`;
+}
+
+// Sets, total weight moved and minutes of cardio, leaving out what was not logged.
+export function sessionSummary(session) {
+  const sets = Object.values(session.entries).flatMap(entry => entry.sets);
+  const lifts = sets.filter(set => set.minutes == null).length;
+  const weight = Math.round(sets.reduce((total, set) => total + (set.kg ?? 0) * (set.reps ?? 0), 0));
+  const minutes = sets.reduce((total, set) => total + (set.minutes ?? 0), 0);
+  return [
+    lifts && `${lifts} ${lifts === 1 ? 'serie' : 'series'}`,
+    weight && `${weight.toLocaleString('es-PE')} kg en total`,
+    minutes && `${minutes} min de cardio`,
+  ].filter(Boolean).join(', ') || 'Sin series registradas';
 }
 
 export function isExerciseDone(entry, target = 1) {

@@ -1,0 +1,57 @@
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { fonts, Touch, useUI } from './ui';
+
+// A plate lying behind the title, cropped by the edge of the screen.
+function Plate() {
+  const { colors } = useUI();
+  return (
+    <View style={styles.plate} pointerEvents="none">
+      <View style={styles.face}><View style={[styles.hole, { backgroundColor: colors.bg }]} /></View>
+    </View>
+  );
+}
+
+// The poster on the home screen. `actions` are [title, onPress] pairs, the main one first.
+export function Hero({ plate, label, title, subtitle, actions, corner }) {
+  const text = { color: plate.ink };
+  return (
+    <View style={[styles.hero, { backgroundColor: plate.bg }]}>
+      <Plate />
+      <View style={styles.top}>
+        <Text style={[styles.label, text]}>Mi Rutina</Text>
+        {corner}
+      </View>
+      <Animated.View key={`${label}${title}`} entering={FadeIn.duration(250)}>
+        <Text style={[styles.label, text]}>{label}</Text>
+        {/* The last word drops to its own line, such as the A in "Superior A". */}
+        <Text accessibilityRole="header" accessibilityLabel={title} adjustsFontSizeToFit numberOfLines={2}
+          maxFontSizeMultiplier={1.1} style={[styles.title, text]}>{title.replace(/ (\S+)$/, '\n$1')}</Text>
+        <Text style={[styles.subtitle, text]}>{subtitle}</Text>
+      </Animated.View>
+      <View style={styles.actions}>
+        {actions.map(([name, onPress], i) => (
+          <Touch key={name} onPress={onPress} style={[styles.button, i === 0 ? [styles.main, { backgroundColor: plate.ink }] : styles.other]}>
+            <Text style={[styles.buttonText, { color: i > 0 ? plate.ink : plate.ink === '#ffffff' ? plate.bg : '#ffffff' }]}>{name}</Text>
+          </Touch>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: { paddingHorizontal: 20, paddingBottom: 22, overflow: 'hidden' },
+  plate: { position: 'absolute', top: -16, right: -160, width: 400, height: 400, borderRadius: 200, borderWidth: 22, borderColor: 'rgba(0,0,0,.08)', backgroundColor: 'rgba(0,0,0,.09)', alignItems: 'center', justifyContent: 'center' },
+  face: { width: 190, height: 190, borderRadius: 95, borderWidth: 10, borderColor: 'rgba(255,255,255,.14)', backgroundColor: 'rgba(0,0,0,.1)', alignItems: 'center', justifyContent: 'center' },
+  hole: { width: 56, height: 56, borderRadius: 28 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, marginBottom: 20 },
+  label: { fontFamily: fonts.medium, fontSize: 16 },
+  title: { fontFamily: fonts.display, fontSize: 86, lineHeight: 78, marginTop: 8, marginBottom: 10 },
+  subtitle: { fontFamily: fonts.body, fontSize: 17 },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 22 },
+  button: { minHeight: 56, paddingHorizontal: 18, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  main: { flex: 1 },
+  other: { backgroundColor: 'rgba(0,0,0,.2)' },
+  buttonText: { fontFamily: fonts.bold, fontSize: 17 },
+});
