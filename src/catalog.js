@@ -241,6 +241,7 @@ export const exercises = {
 export const workouts = [
   {
     "id": "superior-a",
+    "color": "red",
     "name": "Superior A",
     "subtitle": "Pecho · espalda · brazos",
     "type": "upper",
@@ -288,6 +289,7 @@ export const workouts = [
   },
   {
     "id": "inferior-a",
+    "color": "blue",
     "name": "Inferior A",
     "subtitle": "Cuádriceps · femorales",
     "type": "lower",
@@ -328,6 +330,7 @@ export const workouts = [
   },
   {
     "id": "superior-b",
+    "color": "yellow",
     "name": "Superior B",
     "subtitle": "Espalda · pecho · hombros",
     "type": "upper",
@@ -375,6 +378,7 @@ export const workouts = [
   },
   {
     "id": "inferior-b",
+    "color": "green",
     "name": "Inferior B",
     "subtitle": "Piernas · glúteos · abdomen",
     "type": "lower",

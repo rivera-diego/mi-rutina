@@ -32,6 +32,17 @@
           "icon": "./assets/notification-icon.png",
           "color": "#2159ad"
         }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Barlow-Regular.ttf",
+            "./assets/fonts/Barlow-SemiBold.ttf",
+            "./assets/fonts/Barlow-Bold.ttf",
+            "./assets/fonts/BarlowCondensed-ExtraBold.ttf"
+          ]
+        }
       ]
     ],
     "scheme": "mirutina"
