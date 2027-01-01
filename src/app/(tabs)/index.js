@@ -69,8 +69,8 @@ export default function Home() {
 
   return (
     <Page tab tint={plate} header={<Hero plate={plate} {...poster()} corner={
-      <Touch accessibilityLabel="Apariencia" onPress={() => router.push('/appearance')} style={styles.corner}>
-        <Icon name="contrast" color={plate.ink} size={24} />
+      <Touch accessibilityLabel="Ajustes" onPress={() => router.push('/settings')} style={styles.corner}>
+        <Icon name="settings-outline" color={plate.ink} size={24} />
       </Touch>} />}>
       {failed && <View style={ui.card}>
         <Text style={ui.body}>No se pudieron leer tus registros. No se guardará nada para no sobrescribirlos.</Text>

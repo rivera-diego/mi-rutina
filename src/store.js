@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import Storage from 'expo-sqlite/kv-store';
+import { backupText } from './backup';
 import { workouts } from './catalog';
 import { volumeOf } from './progress';
 import { syncRest } from './rest';
@@ -98,7 +99,13 @@ function useStored(key, load, empty) {
     }
   }
 
-  return { value: value ?? empty, read: () => current.current ?? empty, write, failed: value === null };
+  // For data already saved by other means, such as a restored backup.
+  function replace(next) {
+    current.current = next;
+    setValue(next);
+  }
+
+  return { value: value ?? empty, read: () => current.current ?? empty, write, replace, failed: value === null };
 }
 
 const NO_SESSIONS = [];
@@ -216,6 +223,32 @@ export function WorkoutProvider({ children }) {
     return week.write({ ...week.read(), goal });
   }
 
+  // Null when something could not be read, as the copy would be incomplete.
+  function backup() {
+    if (sessions.failed || week.failed || rests.failed) return null;
+    return backupText({ sessions: sessions.read(), week: week.read(), rests: rests.read() });
+  }
+
+  // Replaces everything, also data that could not be read. Saves all of it or nothing.
+  function restore(data) {
+    const stores = [[KEY, sessions, data.sessions], [WEEK_KEY, week, data.week], [RESTS_KEY, rests, data.rests]];
+    try {
+      const before = stores.map(([key]) => Storage.getItemSync(key));
+      try {
+        stores.forEach(([key, , value]) => Storage.setItemSync(key, JSON.stringify(value)));
+      } catch (error) {
+        stores.forEach(([key], i) => before[i] == null ? Storage.removeItemSync(key) : Storage.setItemSync(key, before[i]));
+        throw error;
+      }
+    } catch {
+      Alert.alert('No se pudo restaurar', 'Tus registros siguen como estaban. Vuelve a intentarlo.');
+      return false;
+    }
+    stores.forEach(([, store, value]) => store.replace(value));
+    syncRest(null);
+    return true;
+  }
+
   function restFor(exercise) {
     return rests.value[exercise] ?? DEFAULT_REST;
   }
@@ -228,6 +261,7 @@ export function WorkoutProvider({ children }) {
     <WorkoutContext.Provider value={{
       sessions: sessions.value, week: week.value, failed: sessions.failed || week.failed || rests.failed,
       start, update, saveEntry, finish, confirmFinish, remove, plan, movePlan, repeatWeek, setGoal, restFor, setRest,
+      backup, restore,
     }}>
       {children}
     </WorkoutContext.Provider>
