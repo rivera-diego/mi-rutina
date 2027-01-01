@@ -14,7 +14,7 @@ function describe({ reason, date }) {
 
 export default function Home() {
   const { colors, ui } = useUI();
-  const { sessions, week, failed, start } = useWorkouts();
+  const { sessions, week, failed, start, update } = useWorkouts();
   const today = useToday();
   const { days, count } = weekStatus(weekStart(today), sessions, week.planned, today);
   const open = sessions.findLast(session => !session.finishedAt && session.date === today);
@@ -22,8 +22,13 @@ export default function Home() {
   const suggestion = suggest(workouts, sessions, week, today);
   const workout = open ?? workouts.find(item => item.id === suggestion.workoutId);
 
-  function show(id, index) {
-    router.push({ pathname: '/session', params: index === undefined ? { id } : { id, index } });
+  function show(id) {
+    router.push({ pathname: '/session', params: { id } });
+  }
+
+  function showExercise(id, index) {
+    if (!open) router.push({ pathname: '/guide', params: { id } });
+    else if (update(open.id, { index })) show(open.id);
   }
 
   return (
@@ -59,7 +64,7 @@ export default function Home() {
           <ExerciseRow key={id} id={id} name={exercises[id].name}
             subtitle={exercises[id].duration ?? `${sets} series · ${reps} reps`}
             done={isExerciseDone(open?.entries[id], sets)} active={open?.index === index}
-            onPress={() => open ? show(open.id, index) : router.push({ pathname: '/guide', params: { id } })} />
+            onPress={() => showExercise(id, index)} />
         ))}
       </> : <View style={styles.intro}>
         <Text style={ui.title}>Meta completada</Text>

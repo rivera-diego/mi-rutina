@@ -4,13 +4,12 @@ import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { exerciseMedia, exercises } from './catalog';
 import { Button, useUI } from './ui';
 
-export function ExerciseTechnique({ id, inline = false }) {
+export function ExerciseTechnique({ id }) {
   const { colors, ui } = useUI();
   const exercise = exercises[id];
   const media = exerciseMedia[id];
   const image = useRef(null);
   const [playing, setPlaying] = useState(false);
-  const [expanded, setExpanded] = useState(!inline);
 
   useEffect(() => {
     if (!media.motion) return;
@@ -47,9 +46,7 @@ export function ExerciseTechnique({ id, inline = false }) {
         <Text style={ui.caption}>© Gym visual</Text>
       </View>}
       {summary && <Text style={ui.caption}>{summary}</Text>}
-      {inline && exercise.steps && <Button title={expanded ? 'Ocultar pasos' : 'Ver pasos'}
-        icon={expanded ? 'chevron-up' : 'chevron-down'} onPress={() => setExpanded(value => !value)} />}
-      {expanded && exercise.steps?.map((step, i) => <Text key={step} style={ui.body}>{i + 1}. {step}</Text>)}
+      {exercise.steps?.map((step, i) => <Text key={step} style={ui.body}>{i + 1}. {step}</Text>)}
       {exercise.warning && <View style={[styles.warning, { backgroundColor: colors.warning, borderColor: colors.border }]}><Text style={ui.caption}>{exercise.warning}</Text></View>}
     </View>
   );

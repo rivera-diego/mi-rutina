@@ -1,13 +1,17 @@
-import { createContext, useContext, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import Storage from 'expo-sqlite/kv-store';
 import { workouts } from './catalog';
+import { syncRest } from './rest';
 import { copyPreviousWeek, dateKey, hasWork, migrateSessions, settlePlan, swapPlans, withPlan } from './week';
 
 const KEY = 'mi-rutina-sesiones-v2';
 // Sessions from 1.0.x. Only read, so it stays as a backup.
 const LEGACY_KEY = 'mi-rutina-sesiones-v1';
 const WEEK_KEY = 'mi-rutina-semana-v1';
+// Seconds of rest by exercise id, only for those that differ from the default.
+const RESTS_KEY = 'mi-rutina-descansos-v1';
+const DEFAULT_REST = 120;
 const WorkoutContext = createContext(null);
 
 export function previousRecord(sessions, exercise, excludedId) {
@@ -44,6 +48,10 @@ function loadWeek() {
   return { goal: 4, planned: {}, ...JSON.parse(Storage.getItemSync(WEEK_KEY) ?? '{}') };
 }
 
+function loadRests() {
+  return JSON.parse(Storage.getItemSync(RESTS_KEY) ?? '{}');
+}
+
 // A null value marks data that could not be read, which must not be overwritten.
 function useStored(key, load, empty) {
   const [value, setValue] = useState(() => {
@@ -76,10 +84,16 @@ function useStored(key, load, empty) {
 
 const NO_SESSIONS = [];
 const NO_WEEK = { goal: 4, planned: {} };
+const NO_RESTS = {};
 
 export function WorkoutProvider({ children }) {
   const sessions = useStored(KEY, loadSessions, NO_SESSIONS);
   const week = useStored(WEEK_KEY, loadWeek, NO_WEEK);
+  const rests = useStored(RESTS_KEY, loadRests, NO_RESTS);
+  const [restAtLaunch] = useState(() => sessions.value.findLast(session => !session.finishedAt && session.restUntil)?.restUntil);
+  useEffect(() => {
+    if (restAtLaunch) syncRest(restAtLaunch);
+  }, [restAtLaunch]);
 
   function create(workout) {
     const id = String(Date.now());
@@ -113,7 +127,9 @@ export function WorkoutProvider({ children }) {
   }
 
   function update(id, changes) {
-    return sessions.write(sessions.read().map(session => session.id === id ? { ...session, ...changes } : session));
+    if (!sessions.write(sessions.read().map(session => session.id === id ? { ...session, ...changes } : session))) return false;
+    if ('restUntil' in changes) syncRest(changes.restUntil);
+    return true;
   }
 
   function saveEntry(id, exercise, entry, restUntil) {
@@ -135,8 +151,24 @@ export function WorkoutProvider({ children }) {
     return true;
   }
 
+  function confirmFinish(id, onFinish) {
+    const { items, entries } = sessions.read().find(session => session.id === id);
+    const completed = completedExercises(items, entries);
+    const save = () => { if (finish(id)) onFinish(); };
+    if (completed === items.length) {
+      save();
+      return;
+    }
+    Alert.alert('¿Terminar sesión?', `Completaste ${completed} de ${items.length} ejercicios.`, [
+      { text: 'Seguir entrenando', style: 'cancel' }, { text: 'Terminar', onPress: save },
+    ]);
+  }
+
   function remove(id) {
-    return sessions.write(sessions.read().filter(session => session.id !== id));
+    const removed = sessions.read().find(session => session.id === id);
+    if (!sessions.write(sessions.read().filter(session => session !== removed))) return false;
+    if (removed?.restUntil > Date.now()) syncRest(null);
+    return true;
   }
 
   function savePlans(planned) {
@@ -165,10 +197,18 @@ export function WorkoutProvider({ children }) {
     return week.write({ ...week.read(), goal });
   }
 
+  function restFor(exercise) {
+    return rests.value[exercise] ?? DEFAULT_REST;
+  }
+
+  function setRest(exercise, seconds) {
+    return rests.write({ ...rests.read(), [exercise]: seconds });
+  }
+
   return (
     <WorkoutContext.Provider value={{
-      sessions: sessions.value, week: week.value, failed: sessions.failed || week.failed,
-      start, update, saveEntry, finish, remove, plan, movePlan, repeatWeek, setGoal,
+      sessions: sessions.value, week: week.value, failed: sessions.failed || week.failed || rests.failed,
+      start, update, saveEntry, finish, confirmFinish, remove, plan, movePlan, repeatWeek, setGoal, restFor, setRest,
     }}>
       {children}
     </WorkoutContext.Provider>

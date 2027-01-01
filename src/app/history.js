@@ -14,7 +14,7 @@ export default function History() {
   const history = sessions.filter(session => session.finishedAt || hasWork(session)).reverse();
   return (
     <Page>
-      <Back onPress={() => router.replace('/')} />
+      <Back onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
       <Text style={ui.title}>Historial</Text>
       <Text style={ui.caption}>Las series se guardan en este dispositivo cada vez que pulsas Guardar serie.</Text>
       {!history.length && <Text style={ui.caption}>Aquí podrás consultar tus series y sesiones en curso.</Text>}

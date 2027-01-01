@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import Storage from 'expo-sqlite/kv-store';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { Alert, AppState, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { exerciseMedia } from './catalog';
@@ -71,6 +72,12 @@ export function Icon({ name, size = 20, color }) {
   return <Ionicons name={name} size={size} color={color ?? colors.text} />;
 }
 
+// Closes the session screens, so going back from history leads home.
+export function showHistory(id) {
+  if (router.canDismiss()) router.dismissAll();
+  router.push({ pathname: '/history', params: { id } });
+}
+
 function useKeyboardVisible() {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -84,13 +91,13 @@ function useKeyboardVisible() {
 }
 
 // Android draws edge to edge, so the window does not shrink for the keyboard by itself.
-export function Page({ children, footer, scrollRef }) {
+export function Page({ children, footer }) {
   const { ui } = useUI();
   const typing = useKeyboardVisible();
   return (
     <KeyboardAvoidingView behavior="padding" style={ui.page}>
       <SafeAreaView style={ui.page} edges={['top', 'right', 'bottom', 'left']}>
-        <ScrollView ref={scrollRef} contentContainerStyle={ui.content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={ui.content} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
         {!typing && footer}
